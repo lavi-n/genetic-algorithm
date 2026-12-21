@@ -20,6 +20,7 @@ export default function Page1() {
   const nextId = useRef(3);
 
   function updateLayer(id, field, value) {
+    if (field === 'repeat' && (id === 1 || id === 2)) return;
     setLayers(current => current.map(layer => layer.id === id ? { ...layer, [field]: value } : layer));
   }
 
@@ -59,7 +60,7 @@ export default function Page1() {
           <tbody>
             {layers.map((layer, index) => (
               <tr key={layer.id}>
-                <td><input type="checkbox" aria-label={`Repeat layer ${layer.id}`} checked={layer.repeat} onChange={event => updateLayer(layer.id, 'repeat', event.target.checked)} /></td>
+                <td><input type="checkbox" aria-label={`Repeat layer ${layer.id}`} checked={layer.repeat} disabled={layer.id === 1 || layer.id === 2} onChange={event => updateLayer(layer.id, 'repeat', event.target.checked)} /></td>
                 <td><input type="text" aria-label={`Name of layer ${layer.id}`} value={layer.name} onChange={event => updateLayer(layer.id, 'name', event.target.value)} /></td>
                 {fields.map(([key, label]) => (
                   <td key={key}><input type="number" step="any" aria-label={`${label} of layer ${layer.id}`} value={layer[key]} onChange={event => updateLayer(layer.id, key, event.target.value)} /></td>
