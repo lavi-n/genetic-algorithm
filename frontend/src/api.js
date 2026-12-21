@@ -25,3 +25,4 @@ export function validateLayers(layers) {
   });
   return request('/layers/validate', { method: 'POST', body: JSON.stringify({ layers: payload }) });
 }
+
