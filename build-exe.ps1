@@ -23,6 +23,6 @@ if (!(Test-Path .venv-build/Scripts/python.exe)) {
     Invoke-CheckedCommand python @("-m", "venv", ".venv-build")
 }
 $python = Join-Path $PSScriptRoot ".venv-build/Scripts/python.exe"
-Invoke-CheckedCommand $python @("-m", "pip", "install", "-r", "backend/requirements.txt", "pyinstaller")
-Invoke-CheckedCommand $python @("-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--name", "GeneticAlgorithm", "--paths", "backend", "--add-data", "frontend/dist;frontend_dist", "desktop.py")
+Invoke-CheckedCommand $python @("-m", "pip", "install", "-r", "backend/requirements.txt", "pyinstaller", "pywebview")
+Invoke-CheckedCommand $python @("-m", "PyInstaller", "--noconfirm", "--clean", "--onefile", "--windowed", "--name", "GeneticAlgorithm", "--paths", "backend", "--collect-all", "webview", "--hidden-import", "clr", "--hidden-import", "webview.platforms.winforms", "--add-data", "frontend/dist;frontend_dist", "desktop.py")
 Write-Host "Executable created at dist/GeneticAlgorithm.exe"
