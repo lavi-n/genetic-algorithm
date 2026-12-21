@@ -1,5 +1,8 @@
+# Atomic weights:
 # https://ciaaw.org/abridged-atomic-weights.htm
 # https://ciaaw.org/radioactive-elements.htm
+# X -ray scattering factors:
+# http://www-cxro.lbl.gov
 
 #element, atomic weight, f1, f2
 DATA = """\

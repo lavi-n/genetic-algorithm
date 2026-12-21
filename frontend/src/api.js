@@ -14,15 +14,4 @@ export function getHealth() {
   return request('/health');
 }
 
-export function validateLayers(layers) {
-  const numericFields = ['thickness', 'density', 'roughness', 'magneticMoment'];
-  const payload = layers.map(layer => {
-    const result = { ...layer };
-    for (const field of numericFields) {
-      result[field] = layer[field] === '' ? null : Number(layer[field]);
-    }
-    return result;
-  });
-  return request('/layers/validate', { method: 'POST', body: JSON.stringify({ layers: payload }) });
-}
 

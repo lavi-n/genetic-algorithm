@@ -8,14 +8,14 @@ NUMBER = re.compile(r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)")
 TOKEN = re.compile(r"[A-Z][a-z]?|[a-z]{1,2}|[0-9]+(?:\.[0-9]+)?|\.[0-9]+|[()]")
 
 
-def calculate_formula_mass(formula: str):
+def parse_formula(formula: str) -> dict[str, float]:
+    """Convert a chemical formula into element counts."""
     formula = formula.strip()
     tokens = TOKEN.findall(formula)
     if not tokens or "".join(tokens) != formula:
         raise ValueError(f"Invalid chemical formula: {formula!r}")
 
     groups: list[dict[str, float]] = [{}]
-    atomic_weights: dict[str, float] = {}
     i = 0
     while i < len(tokens):
         token = tokens[i]
@@ -32,25 +32,55 @@ def calculate_formula_mass(formula: str):
             if element is None:
                 raise ValueError(f"Unknown element or unexpected token: {token!r}")
             symbol = cast(str, element["symbol"])
-            atomic_weights[symbol] = float(cast(float, element["atomic_weight"]))
             group = {symbol: 1.0}
 
         i += 1
-        count = 1
+        count = 1.0
         if i < len(tokens) and NUMBER.fullmatch(tokens[i]):
-            count = float(tokens[i]) if "." in tokens[i] else int(tokens[i])
+            count = float(tokens[i])
             if count <= 0 or not math.isfinite(count):
-                raise ValueError("Element counts must be positive.")
+                raise ValueError("Element counts must be positive and finite.")
             i += 1
         for symbol, amount in group.items():
             groups[-1][symbol] = groups[-1].get(symbol, 0.0) + amount * count
 
     if len(groups) != 1 or not groups[0]:
         raise ValueError(f"Invalid chemical formula: {formula!r}")
-    composition = groups[0]
-    mass = math.fsum(atomic_weights[symbol] * count for symbol, count in composition.items())
-    return {"formula": formula, "composition": dict(composition), "formula_mass_u": mass}
+    return groups[0]
 
 
-def get_mass_and_atomic_form_factors(layer_name: str):
-    return calculate_formula_mass(layer_name)
+def _sum_element_property(composition: dict[str, float], property_name: str) -> float:
+    terms = []
+    for symbol, count in composition.items():
+        element = get_element(symbol)
+        if element is None:
+            raise ValueError(f"Unknown element: {symbol!r}")
+        value = element[property_name]
+        if value is None:
+            raise ValueError(f"No {property_name} value for {symbol!r}")
+        terms.append(float(cast(float, value)) * count)
+    return math.fsum(terms)
+
+
+def calculate_mass(composition: dict[str, float]) -> float:
+    return _sum_element_property(composition, "atomic_weight")
+
+
+def calculate_f1(composition: dict[str, float]) -> float:
+    return _sum_element_property(composition, "f1")
+
+
+def calculate_f2(composition: dict[str, float]) -> float:
+    return _sum_element_property(composition, "f2")
+
+
+def calculate_formula_mass(formula: str) -> float:
+    return calculate_mass(parse_formula(formula))
+
+
+def calculate_formula_f1(formula: str) -> float:
+    return calculate_f1(parse_formula(formula))
+
+
+def calculate_formula_f2(formula: str) -> float:
+    return calculate_f2(parse_formula(formula))
