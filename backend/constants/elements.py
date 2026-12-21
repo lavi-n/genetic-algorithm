@@ -4,6 +4,7 @@
 import csv
 import sys
 
+#element, atomic weight, f1, f2
 DATA = """\
 H 1.0080
 He 4.0026

@@ -15,8 +15,8 @@ const fields = [
 
 export default function Page1() {
   const [layers, setLayers] = useState(() => [
-    { ...makeLayer(1), name: 'First layer' },
-    { ...makeLayer(2), name: 'Last layer' },
+    { ...makeLayer(1), name: 'First layer', thickness: '0', density: '0', roughness: '0', magneticMoment: '0' },
+    { ...makeLayer(2), name: 'Last layer', thickness: '0', density: '0', roughness: '0' },
   ]);
   const nextId = useRef(3);
   const [apiStatus, setApiStatus] = useState('');
