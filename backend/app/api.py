@@ -32,3 +32,5 @@ def validate_layers(stack: LayerStack):
     if stack.layers[0].repeat or stack.layers[-1].repeat:
         raise HTTPException(status_code=422, detail="The first and last layers cannot repeat.")
     return stack
+
+
