@@ -29,6 +29,7 @@
   cursor: pointer;
 }
 .add-layer:hover { background: #194784; }
+.add-layer + .add-layer { margin-left: 0.5rem; }
 .layer-actions { display: flex; align-items: center; gap: 0.3rem; }
 .layer-actions button {
   display: inline-flex;

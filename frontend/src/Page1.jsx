@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import './Page1.css';
+import { validateLayers } from './api.js';
 
 function makeLayer(id) {
   return { id, repeat: false, name: `Layer ${id}`, thickness: '', density: '', roughness: '', magneticMoment: '' };
@@ -18,6 +19,21 @@ export default function Page1() {
     { ...makeLayer(2), name: 'Last layer' },
   ]);
   const nextId = useRef(3);
+  const [apiStatus, setApiStatus] = useState('');
+  const [validating, setValidating] = useState(false);
+
+  async function checkLayers() {
+    setValidating(true);
+    setApiStatus('');
+    try {
+      await validateLayers(layers);
+      setApiStatus('Layers validated successfully.');
+    } catch (error) {
+      setApiStatus(error.message);
+    } finally {
+      setValidating(false);
+    }
+  }
 
   function updateLayer(id, field, value) {
     if (field === 'repeat' && (id === 1 || id === 2)) return;
@@ -82,6 +98,8 @@ export default function Page1() {
         </table>
       </div>
       <button type="button" className="add-layer" onClick={addLayer}>+ Add layer</button>
+      <button type="button" className="add-layer" onClick={checkLayers} disabled={validating}>{validating ? 'Validating…' : 'Validate layers'}</button>
+      <p role="status">{apiStatus}</p>
     </main>
   );
 }
