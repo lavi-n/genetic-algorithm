@@ -1,0 +1,10 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #202124;
+  background: #fff;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+.app { padding: 2rem; }

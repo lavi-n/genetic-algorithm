@@ -1,0 +1,47 @@
+.layer-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.layer-table-wrap { overflow-x: auto; }
+.layer-table { width: 100%; border-collapse: collapse; text-align: left; }
+.layer-table th, .layer-table td { padding: 0.75rem; border-bottom: 1px solid #d9dce1; }
+.layer-table th { background: #f3f5f7; white-space: nowrap; }
+.layer-table input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 90px;
+  padding: 0.5rem;
+  font: inherit;
+  border: 1px solid #b8bec7;
+  border-radius: 4px;
+}
+.layer-table input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; }
+.add-layer {
+  margin-top: 1rem;
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 5px;
+  background: #2459a6;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+.add-layer:hover { background: #194784; }
+.layer-actions { display: flex; align-items: center; gap: 0.3rem; }
+.layer-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #b8bec7;
+  border-radius: 4px;
+  background: white;
+  color: #202124;
+  font: inherit;
+  cursor: pointer;
+}
+.layer-actions button:disabled { opacity: 0.4; cursor: default; }
+.layer-actions .delete-layer { color: #b42318; }
+.layer-actions .delete-layer:disabled { color: #777; background: #eee; opacity: 1; }

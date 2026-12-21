@@ -1,0 +1,86 @@
+import React, { useRef, useState } from 'react';
+import './Page1.css';
+
+function makeLayer(id) {
+  return { id, repeat: false, name: `Layer ${id}`, thickness: '', density: '', roughness: '', magneticMoment: '' };
+}
+
+const fields = [
+  ['thickness', 'Thickness'],
+  ['density', 'Density'],
+  ['roughness', 'Roughness'],
+  ['magneticMoment', 'Magnetic moment'],
+];
+
+export default function Page1() {
+  const [layers, setLayers] = useState(() => [
+    { ...makeLayer(1), name: 'First layer' },
+    { ...makeLayer(2), name: 'Last layer' },
+  ]);
+  const nextId = useRef(3);
+
+  function updateLayer(id, field, value) {
+    setLayers(current => current.map(layer => layer.id === id ? { ...layer, [field]: value } : layer));
+  }
+
+  function addLayer() {
+    const layer = makeLayer(nextId.current++);
+    setLayers(current => [...current.slice(0, -1), layer, current[current.length - 1]]);
+  }
+
+  function moveLayer(id, direction) {
+    setLayers(current => {
+      const index = current.findIndex(layer => layer.id === id);
+      const target = index + direction;
+      if (index <= 0 || index >= current.length - 1 || target <= 0 || target >= current.length - 1) return current;
+      const updated = [...current];
+      [updated[index], updated[target]] = [updated[target], updated[index]];
+      return updated;
+    });
+  }
+
+  function deleteLayer(id) {
+    setLayers(current => current.filter(layer => layer.id !== id || layer.id === 1 || layer.id === 2));
+  }
+
+  return (
+    <main className="layer-page">
+      <h1>Layers</h1>
+      <div className="layer-table-wrap">
+        <table className="layer-table">
+          <thead>
+            <tr>
+              <th scope="col">Repeat?</th>
+              <th scope="col">Name</th>
+              {fields.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {layers.map((layer, index) => (
+              <tr key={layer.id}>
+                <td><input type="checkbox" aria-label={`Repeat layer ${layer.id}`} checked={layer.repeat} onChange={event => updateLayer(layer.id, 'repeat', event.target.checked)} /></td>
+                <td><input type="text" aria-label={`Name of layer ${layer.id}`} value={layer.name} onChange={event => updateLayer(layer.id, 'name', event.target.value)} /></td>
+                {fields.map(([key, label]) => (
+                  <td key={key}><input type="number" step="any" aria-label={`${label} of layer ${layer.id}`} value={layer[key]} onChange={event => updateLayer(layer.id, key, event.target.value)} /></td>
+                ))}
+                <td>
+                  <div className="layer-actions">
+                    <button type="button" aria-label={`Move ${layer.name} up`} title="Move up" disabled={index <= 1 || index === layers.length - 1} onClick={() => moveLayer(layer.id, -1)}>↑</button>
+                    <button type="button" aria-label={`Move ${layer.name} down`} title="Move down" disabled={index === 0 || index >= layers.length - 2} onClick={() => moveLayer(layer.id, 1)}>↓</button>
+                      <button type="button" className="delete-layer" aria-label={`Delete ${layer.name}`} title="Delete layer" disabled={layer.id === 1 || layer.id === 2} onClick={() => deleteLayer(layer.id)}>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                          <path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7" />
+                        </svg>
+                      </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <button type="button" className="add-layer" onClick={addLayer}>+ Add layer</button>
+    </main>
+  );
+}

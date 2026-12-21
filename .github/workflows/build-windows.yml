@@ -1,0 +1,28 @@
+name: Build Windows EXE
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+      - name: Build executable
+        shell: pwsh
+        run: ./build-exe.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GeneticAlgorithm-Windows
+          path: dist/GeneticAlgorithm.exe
+          if-no-files-found: error
