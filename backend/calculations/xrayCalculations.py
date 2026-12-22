@@ -14,15 +14,20 @@ def calculate_xray_layers(layers: list[dict], wavelength_angstrom: float) -> lis
     results = []
     for layer in layers:
         try:
-            density = layer["density"]
-            thickness = layer["thickness"] if layer["thickness"] is not None else 0.0
-            roughness = layer["roughness"] if layer["roughness"] is not None else 0.0
-            if density is None or density < 0 or thickness < 0 or roughness < 0:
-                raise ValueError("Enter a non-negative density, thickness and roughness.")
-            composition = parse_formula(layer["name"])
-            mass = calculate_mass(composition)  # g/mol of formula units
-            f1 = calculate_f1(composition)
-            f2 = calculate_f2(composition)
+            if layer["name"].strip().lower() == "air":
+                density = thickness = roughness = 0.0
+                mass = 1.0
+                f1 = f2 = 0.0
+            else:
+                density = layer["density"] 
+                thickness = layer["thickness"] if layer["thickness"] is not None else 0.0
+                roughness = layer["roughness"] if layer["roughness"] is not None else 0.0
+                if density is None or density < 0 or thickness < 0 or roughness < 0:
+                    raise ValueError("Enter a non-negative density, thickness and roughness.")
+                composition = parse_formula(layer["name"])
+                mass = calculate_mass(composition)
+                f1 = calculate_f1(composition)
+                f2 = calculate_f2(composition)
             number_density = density * 1000 * avogadro_number / mass
             sld_real = radius_of_electron * number_density * f1
             sld_absorption = radius_of_electron * number_density * f2

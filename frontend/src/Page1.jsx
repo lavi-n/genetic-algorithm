@@ -17,8 +17,8 @@ export default function Page1() {
   const [mode, setMode] = useState('xray');
   const [wavelengths, setWavelengths] = useState({ xray: '1.54', neutron: '2.9' });
   const [layers, setLayers] = useState(() => [
-    { ...makeLayer(1), name: 'First layer', thickness: '0', density: '0', roughness: '0', magneticMoment: '0' },
-    { ...makeLayer(2), name: 'Last layer', thickness: '0', density: '0', roughness: '0' },
+    { ...makeLayer(1), name: 'Air', thickness: '0', density: '0', roughness: '0', magneticMoment: '0' },
+    { ...makeLayer(2), name: 'Si', thickness: '0', density: '0', roughness: '0', magneticMoment: '0' },
   ]);
   const nextId = useRef(3);
   const [xrayResults, setXrayResults] = useState(null);
@@ -47,7 +47,15 @@ export default function Page1() {
 
   function updateLayer(id, field, value) {
     if (field === 'repeat' && (id === 1 || id === 2)) return;
-    setLayers(current => current.map(layer => layer.id === id ? { ...layer, [field]: value } : layer));
+    setLayers(current => current.map(layer => {
+      if (layer.id !== id) return layer;
+      if (layer.name.trim().toLowerCase() === 'air' && ['name', 'thickness', 'density', 'roughness', 'magneticMoment'].includes(field)) return layer;
+      if (id === 2 && field === 'thickness') return layer;
+      if (field === 'name' && value.trim().toLowerCase() === 'air') {
+        return { ...layer, name: value, thickness: '0', density: '0', roughness: '0', magneticMoment: '0' };
+      }
+      return { ...layer, [field]: value };
+    }));
   }
 
   function addLayer() {
@@ -106,9 +114,9 @@ export default function Page1() {
             {layers.map((layer, index) => (
               <tr key={layer.id}>
                 <td><input type="checkbox" aria-label={`Repeat layer ${layer.id}`} checked={layer.repeat} disabled={layer.id === 1 || layer.id === 2} onChange={event => updateLayer(layer.id, 'repeat', event.target.checked)} /></td>
-                <td><input type="text" aria-label={`Name of layer ${layer.id}`} value={layer.name} onChange={event => updateLayer(layer.id, 'name', event.target.value)} /></td>
+                <td><input type="text" aria-label={`Name of layer ${layer.id}`} value={layer.name} disabled={layer.name.trim().toLowerCase() === 'air'} onChange={event => updateLayer(layer.id, 'name', event.target.value)} /></td>
                 {visibleFields.map(([key, label]) => (
-                  <td key={key}><input type="number" step="any" aria-label={`${label} of layer ${layer.id}`} value={layer[key]} onChange={event => updateLayer(layer.id, key, event.target.value)} /></td>
+                  <td key={key}><input type="number" step="any" aria-label={`${label} of layer ${layer.id}`} value={layer[key]} disabled={(layer.name.trim().toLowerCase() === 'air' && ['thickness', 'density', 'roughness', 'magneticMoment'].includes(key)) || (layer.id === 2 && key === 'thickness')} onChange={event => updateLayer(layer.id, key, event.target.value)} /></td>
                 ))}
                 <td>
                   <div className="layer-actions">
