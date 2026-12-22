@@ -1,5 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import './Page1.css';
+import { calculateXray } from './api.js';
 
 function makeLayer(id) {
   return { id, repeat: false, name: `Layer ${id}`, thickness: '', density: '', roughness: '', magneticMoment: '' };
@@ -13,11 +14,36 @@ const fields = [
 ];
 
 export default function Page1() {
+  const [mode, setMode] = useState('xray');
+  const [wavelengths, setWavelengths] = useState({ xray: '1.54', neutron: '2.9' });
   const [layers, setLayers] = useState(() => [
     { ...makeLayer(1), name: 'First layer', thickness: '0', density: '0', roughness: '0', magneticMoment: '0' },
     { ...makeLayer(2), name: 'Last layer', thickness: '0', density: '0', roughness: '0' },
   ]);
   const nextId = useRef(3);
+  const [xrayResults, setXrayResults] = useState(null);
+  const [calculationError, setCalculationError] = useState('');
+  const [calculating, setCalculating] = useState(false);
+  const visibleFields = fields.filter(([key]) => mode === 'neutron' || key !== 'magneticMoment');
+
+  useEffect(() => {
+    setXrayResults(null);
+    setCalculationError('');
+  }, [layers, mode, wavelengths]);
+
+  async function runXrayCalculation() {
+    setCalculating(true);
+    setCalculationError('');
+    setXrayResults(null);
+    try {
+      const result = await calculateXray(layers, wavelengths.xray);
+      setXrayResults(result.layers);
+    } catch (error) {
+      setCalculationError(error.message);
+    } finally {
+      setCalculating(false);
+    }
+  }
 
   function updateLayer(id, field, value) {
     if (field === 'repeat' && (id === 1 || id === 2)) return;
@@ -46,14 +72,33 @@ export default function Page1() {
 
   return (
     <main className="layer-page">
-      <h1>Layers</h1>
+      <h1>Reflectivity</h1>
+      <fieldset>
+        <legend>Type</legend>
+        <label><input type="checkbox" checked={mode === 'xray'} onChange={() => setMode('xray')} /> X-ray</label>
+        {' '}
+        <label><input type="checkbox" checked={mode === 'neutron'} onChange={() => setMode('neutron')} /> Neutron</label>
+        <p>
+          <label>
+            Wavelength (Å){' '}
+            <input
+              type="number"
+              min="0"
+              step="any"
+              value={wavelengths[mode]}
+              onChange={event => setWavelengths(current => ({ ...current, [mode]: event.target.value }))}
+            />
+          </label>
+        </p>
+      </fieldset>
+      <h2>Layers</h2>
       <div className="layer-table-wrap">
         <table className="layer-table">
           <thead>
             <tr>
               <th scope="col">Repeat?</th>
               <th scope="col">Name</th>
-              {fields.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}
+              {visibleFields.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}
               <th scope="col">Actions</th>
             </tr>
           </thead>
@@ -62,7 +107,7 @@ export default function Page1() {
               <tr key={layer.id}>
                 <td><input type="checkbox" aria-label={`Repeat layer ${layer.id}`} checked={layer.repeat} disabled={layer.id === 1 || layer.id === 2} onChange={event => updateLayer(layer.id, 'repeat', event.target.checked)} /></td>
                 <td><input type="text" aria-label={`Name of layer ${layer.id}`} value={layer.name} onChange={event => updateLayer(layer.id, 'name', event.target.value)} /></td>
-                {fields.map(([key, label]) => (
+                {visibleFields.map(([key, label]) => (
                   <td key={key}><input type="number" step="any" aria-label={`${label} of layer ${layer.id}`} value={layer[key]} onChange={event => updateLayer(layer.id, key, event.target.value)} /></td>
                 ))}
                 <td>
@@ -82,6 +127,33 @@ export default function Page1() {
         </table>
       </div>
       <button type="button" className="add-layer" onClick={addLayer}>+ Add layer</button>
+      {mode === 'xray' && (
+        <button type="button" className="add-layer" disabled={calculating} onClick={runXrayCalculation}>
+          {calculating ? 'Calculating…' : 'Calculate X-ray properties'}
+        </button>
+      )}
+      {calculationError && <p role="alert">{calculationError}</p>}
+      {mode === 'xray' && xrayResults && (
+        <section>
+          <h2>X-ray properties</h2>
+          <p>Scattering factors use the values in the element table for all wavelengths.</p>
+          <div className="layer-table-wrap">
+            <table className="layer-table">
+              <thead><tr>
+                <th>Layer</th><th>Mass (g/mol)</th><th>f1</th><th>f2</th><th>δ</th><th>β</th>
+              </tr></thead>
+              <tbody>{xrayResults.map(layer => (
+                <tr key={layer.id}>
+                  <td>{layer.name}</td>
+                  {['mass_g_mol', 'f1', 'f2', 'delta', 'beta'].map(key => (
+                    <td key={key}>{Number(layer[key]).toPrecision(6)}</td>
+                  ))}
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </main>
   );
 }
