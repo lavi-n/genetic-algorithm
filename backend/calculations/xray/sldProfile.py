@@ -9,10 +9,8 @@ def calculate_sld_profile(layers: list[dict], layer2_thickness_angstrom: float =
         raise ValueError("Repeat counts are not configured for SLD plots yet.")
 
     thickness = [layer["thickness_m"] * 1e10 for layer in layers]  # angstrom
-    thickness[1] = layer2_thickness_angstrom
     pad = 30.0
-    if len(layers) > 2:
-        thickness[-1] = 50.0  # display depth of the substrate
+    thickness[-1] = layer2_thickness_angstrom  # display depth of the substrate (layer 2)
 
     interfaces = [0.0]
     for value in thickness[1:-1]:

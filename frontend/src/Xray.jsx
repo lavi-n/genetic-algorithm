@@ -42,7 +42,7 @@ export default function Xray({ layers, wavelength }) {
         {calculating ? 'Calculating…' : 'Calculate X-ray properties'}
       </button>
       {error && <p role="alert">{error}</p>}
-      <XrayPlot points={plot} />
+      <XrayPlot points={plot} wavelength={wavelength} />
       <SldPlot points={rawResult?.sld_profile} />
       {results && (
         <section>

@@ -39,7 +39,8 @@ def calculate_xray_plot(layers: list[dict], wavelength_angstrom: float) -> list[
             reflectivity = abs(r)**2
             if not math.isfinite(reflectivity):
                 raise ValueError("Non-finite reflectivity.")
-            points.append({"angle_deg": angle, "reflectivity": reflectivity})
+            q = 4 * math.pi * math.sin(math.radians(angle)) / wavelength_angstrom
+            points.append({"angle_deg": angle, "q_inv_angstrom": q, "reflectivity": reflectivity})
     except (OverflowError, ZeroDivisionError) as error:
         raise ValueError("Reflectivity calculation exceeded its numerical range.") from error
     return points
