@@ -19,7 +19,8 @@ jobs:
         with:
           python-version: '3.14'
       - name: Build installer
-        run: bash build-pkg.sh
+        shell: pwsh
+        run: ./build-pkg.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: GeneticAlgorithm-macOS
