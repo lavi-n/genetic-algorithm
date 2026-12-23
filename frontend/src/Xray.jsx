@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { calculateXray } from './api.js';
-import XrayPlot from './XrayPlot.jsx';
+import ReflectivityPlot from './ReflectivityPlot.jsx';
 import SldPlot from './SldPlot.jsx';
+import CsvDownload from './CsvDownload.jsx';
+import { xrayReflectivityColumns, xrayLayerColumns, sldColumns } from './csvColumns.js';
+import { calculateSldProfile } from './sldProfile.js';
 import Temp from './temp.jsx';
 
 export default function Xray({ layers, wavelength }) {
@@ -42,8 +45,13 @@ export default function Xray({ layers, wavelength }) {
         {calculating ? 'Calculating…' : 'Calculate X-ray properties'}
       </button>
       {error && <p role="alert">{error}</p>}
-      <XrayPlot points={plot} />
-      <SldPlot points={rawResult?.sld_profile} />
+      <ReflectivityPlot
+        title="X-ray reflectivity"
+        points={plot}
+        wavelength={rawResult?.wavelength_angstrom}
+        series={[{ key: 'reflectivity', name: 'X-ray', color: '#2459a6' }]}
+      />
+      <SldPlot layers={rawResult?.layers} />
       {results && (
         <section>
           <h2>X-ray properties</h2>
@@ -63,6 +71,14 @@ export default function Xray({ layers, wavelength }) {
               ))}</tbody>
             </table>
           </div>
+        </section>
+      )}
+      {rawResult && (
+        <section>
+          <h2>Download data</h2>
+          <CsvDownload label="Download reflectivity CSV" filename="xray_reflectivity.csv" columns={xrayReflectivityColumns(rawResult.wavelength_angstrom)} rows={rawResult.plot} />
+          <CsvDownload label="Download layer properties CSV" filename="xray_layers.csv" columns={xrayLayerColumns} rows={rawResult.layers} />
+          <CsvDownload label="Download SLD profile CSV" filename="xray_sld_profile.csv" columns={sldColumns} rows={calculateSldProfile(rawResult.layers)} />
         </section>
       )}
       <Temp result={rawResult} />

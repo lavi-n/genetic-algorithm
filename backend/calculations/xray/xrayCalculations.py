@@ -68,6 +68,71 @@ def calculate_reflectivity_phase_for_each_layer(layers: list[dict], wavelength_a
         reflectivity_phase_list.append(reflectivity_phase)
     return reflectivity_phase_list
 
+def calculate_reflectance_at_one_angle(layers: list[dict], wavelength: float, angle_rad: float) -> dict:
+    """Calculate reflectivity, and keep the intermediate values, at one grazing angle."""
+    calc_layers = calculate_xray_layers(layers, wavelength)
+    if len(calc_layers) < 2:
+        raise ValueError("At least two layers are required.")
+    if any(layer["repeat"] for layer in calc_layers):
+        raise ValueError("Repeat counts are not configured for X-ray plots yet.")
+    if calc_layers[0]["delta"] != 0 or calc_layers[0]["beta"] != 0:
+        raise ValueError("The first layer must have zero density for this X-ray model.")
+
+    wavelength_m = wavelength * 1e-10
+    k0 = 2 * math.pi / wavelength_m
+    try:
+        layer_values = []
+        kz = []
+        for layer in calc_layers:
+            amplitude = complex(layer["delta"], layer["beta"])
+            phase = calculate_reflectivity_phase_for_each_layer(
+                [layer], wavelength_m, angle_rad, amplitude
+            )[0]
+            propagation_phase = -phase if phase.imag > 0 else phase
+            kz.append(propagation_phase)
+            layer_values.append({
+                "id": layer["id"], "name": layer["name"],
+                "reflectivity_amplitude": amplitude,
+                "reflectivity_phase": phase,
+                "kzn": k0 * propagation_phase,
+                "propagation_factor": cmath.exp(-2j * k0 * propagation_phase * layer["thickness_m"]),
+            })
+
+        r = 0j
+        interfaces = []
+        for i in range(len(calc_layers) - 2, -1, -1):
+            total = kz[i] + kz[i + 1]
+            interface = (kz[i] - kz[i + 1]) / total if total else 0j
+            sigma = calc_layers[i + 1]["roughness_m"]
+            roughness_factor = cmath.exp(-2 * k0**2 * kz[i] * kz[i + 1] * sigma**2)
+            interface *= roughness_factor
+            propagation = layer_values[i + 1]["propagation_factor"]
+            r = (interface + r * propagation) / (1 + interface * r * propagation)
+            interfaces.append({
+                "from_id": calc_layers[i]["id"], "to_id": calc_layers[i + 1]["id"],
+                "roughness_factor": roughness_factor,
+                "interface_amplitude": interface, "combined_amplitude": r,
+            })
+        reflectivity = abs(r)**2
+        if not math.isfinite(reflectivity):
+            raise ValueError("Non-finite reflectivity.")
+    except (OverflowError, ZeroDivisionError) as error:
+        raise ValueError("Reflectivity calculation exceeded its numerical range.") from error
+    return {"angle_rad": angle_rad, "layers": layer_values, "interfaces": interfaces,
+            "reflectance_amplitude": r, "reflectivity": reflectivity}
+
+def calculate_reflectivity_at_all_angles(layers: list[dict], wavelength: float) -> list[dict]:
+    """Calculate reflectivity at all angles."""
+    reflectivity_at_all_angles = []
+    for angle in range(50, 3001, 10):
+        angle_deg = angle / 1000
+        angle_rad = angle_deg * deg_to_rad
+        reflectivity_at_all_angles.append(
+            {"angle_deg": angle_deg, **calculate_reflectance_at_one_angle(layers, wavelength, angle_rad)})
+    return reflectivity_at_all_angles
+
+
+# Unused by the API. Kept unchanged.
 def calculate_kzn_for_each_layer(layers: list[dict], wavelength_m: float,angle_rad: float,reflectivity_amplitude: complex, thickness: float) -> list[complex]:
     """Calculate kzn at each angle."""
     kzn_list = []
@@ -108,64 +173,3 @@ def calculate_reflectivity_phase_all_angles(layers: list[dict], wavelength_m: fl
         angle_rad = angle * deg_to_rad * 0.001 # 0.05 to 3 step of 0.1
         reflectivity_phase_all_angles.append([angle_rad, [calculate_reflectivity_phase_for_each_layer(layers, wavelength_m, angle_rad, reflectivity_amplitude)]])
     return reflectivity_phase_all_angles
-
-
-
-def calculate_everything_all_angles(layers: list[dict], wavelength_m: float) -> list[dict]:
-    """Calculate and retain the intermediate values at every grazing angle."""
-    if not math.isfinite(wavelength_m) or wavelength_m <= 0:
-        raise ValueError("Wavelength must be positive and finite.")
-    if len(layers) < 2:
-        raise ValueError("At least two layers are required.")
-    if any(layer["repeat"] for layer in layers):
-        raise ValueError("Repeat counts are not configured for X-ray plots yet.")
-    if layers[0]["delta"] != 0 or layers[0]["beta"] != 0:
-        raise ValueError("The first layer must have zero density for this X-ray model.")
-
-    k0 = 2 * math.pi / wavelength_m
-    results = []
-    try:
-        for angle in range(50, 3001, 10):
-            angle_deg = angle / 1000
-            angle_rad = angle_deg * deg_to_rad
-            layer_values = []
-            kz = []
-            for layer in layers:
-                amplitude = complex(layer["delta"], layer["beta"])
-                phase = calculate_reflectivity_phase_for_each_layer(
-                    [layer], wavelength_m, angle_rad, amplitude
-                )[0]
-                propagation_phase = -phase if phase.imag > 0 else phase
-                kz.append(propagation_phase)
-                layer_values.append({
-                    "id": layer["id"], "name": layer["name"],
-                    "reflectivity_amplitude": amplitude,
-                    "reflectivity_phase": phase,
-                    "kzn": k0 * propagation_phase,
-                    "propagation_factor": cmath.exp(-2j * k0 * propagation_phase * layer["thickness_m"]),
-                })
-
-            r = 0j
-            interfaces = []
-            for i in range(len(layers) - 2, -1, -1):
-                total = kz[i] + kz[i + 1]
-                interface = (kz[i] - kz[i + 1]) / total if total else 0j
-                sigma = layers[i + 1]["roughness_m"]
-                roughness_factor = cmath.exp(-2 * k0**2 * kz[i] * kz[i + 1] * sigma**2)
-                interface *= roughness_factor
-                propagation = layer_values[i + 1]["propagation_factor"]
-                r = (interface + r * propagation) / (1 + interface * r * propagation)
-                interfaces.append({
-                    "from_id": layers[i]["id"], "to_id": layers[i + 1]["id"],
-                    "roughness_factor": roughness_factor,
-                    "interface_amplitude": interface, "combined_amplitude": r,
-                })
-            reflectivity = abs(r)**2
-            if not math.isfinite(reflectivity):
-                raise ValueError("Non-finite reflectivity.")
-            results.append({"angle_deg": angle_deg, "angle_rad": angle_rad,
-                            "layers": layer_values, "interfaces": interfaces,
-                            "reflectance_amplitude": r, "reflectivity": reflectivity})
-    except (OverflowError, ZeroDivisionError) as error:
-        raise ValueError("Reflectivity calculation exceeded its numerical range.") from error
-    return results

@@ -19,3 +19,8 @@ class LayerStack(BaseModel):
 
 class XrayRequest(LayerStack):
     wavelength_angstrom: float = Field(gt=0, allow_inf_nan=False)
+
+
+class NeutronRequest(LayerStack):
+    wavelength_angstrom: float = Field(gt=0, allow_inf_nan=False)
+    spin: int = Field(ge=1, le=2)

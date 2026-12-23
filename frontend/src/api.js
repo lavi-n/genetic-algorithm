@@ -49,4 +49,12 @@ export function calculateXray(layers, wavelength) {
   });
 }
 
-
+export function calculateNeutron(layers, wavelength, spin) {
+  if (!Number.isInteger(Number(spin)) || ![1, 2].includes(Number(spin))) {
+    throw new Error('Spin must be a whole number: 1 (up) or 2 (down).');
+  }
+  return request('/neutron/calculate', {
+    method: 'POST',
+    body: JSON.stringify({ layers: prepareLayers(layers), wavelength_angstrom: Number(wavelength), spin: Number(spin) }),
+  });
+}

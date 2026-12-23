@@ -2,7 +2,7 @@ import math
 import re
 from typing import cast
 
-from constants.xRayAtomicScatteringFactors import get_element
+from constants.AtomicScatteringFactors import get_element
 
 NUMBER = re.compile(r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)")
 TOKEN = re.compile(r"[A-Z][a-z]?|[a-z]{1,2}|[0-9]+(?:\.[0-9]+)?|\.[0-9]+|[()]")
@@ -73,6 +73,13 @@ def calculate_f1(composition: dict[str, float]) -> float:
 def calculate_f2(composition: dict[str, float]) -> float:
     return _sum_element_property(composition, "f2")
 
+def calculate_nf1(composition: dict[str, float]) -> float:
+    return _sum_element_property(composition, "nf1") * 1e-15 #convert to m from fm
+
+
+def calculate_nf2(composition: dict[str, float]) -> float:
+    return _sum_element_property(composition, "nf2") * 1e-15 #convert to m from fm
+
 
 def calculate_formula_mass(formula: str) -> float:
     return calculate_mass(parse_formula(formula))
@@ -84,3 +91,11 @@ def calculate_formula_f1(formula: str) -> float:
 
 def calculate_formula_f2(formula: str) -> float:
     return calculate_f2(parse_formula(formula))
+
+
+def calculate_formula_nf1(formula: str) -> float:
+    return calculate_nf1(parse_formula(formula))
+
+
+def calculate_formula_nf2(formula: str) -> float:
+    return calculate_nf2(parse_formula(formula))

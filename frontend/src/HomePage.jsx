@@ -17,6 +17,7 @@ const fields = [
 export default function HomePage() {
   const [mode, setMode] = useState('xray');
   const [wavelengths, setWavelengths] = useState({ xray: '1.54', neutron: '2.9' });
+  const [spin, setSpin] = useState('1');
   const [layers, setLayers] = useState(() => [
     { ...makeLayer(1), name: 'Air', thickness: '0', density: '0', roughness: '0', magneticMoment: '0' },
     { ...makeLayer(2), name: 'Si', thickness: '0', density: '0', roughness: '0', magneticMoment: '0' },
@@ -65,7 +66,7 @@ export default function HomePage() {
         <label><input type="checkbox" checked={mode === 'xray'} onChange={() => setMode('xray')} /> X-ray</label>
         {' '}
         <label><input type="checkbox" checked={mode === 'neutron'} onChange={() => setMode('neutron')} /> Neutron</label>
-        <p>
+        <p className="beam-inputs">
           <label>
             Wavelength (Å){' '}
             <input
@@ -76,6 +77,12 @@ export default function HomePage() {
               onChange={event => setWavelengths(current => ({ ...current, [mode]: event.target.value }))}
             />
           </label>
+          {mode === 'neutron' && (
+            <label>
+              Spin (1 = up, 2 = down){' '}
+              <input type="number" min="1" max="2" step="1" value={spin} onChange={event => setSpin(event.target.value)} />
+            </label>
+          )}
         </p>
       </fieldset>
       <h2>Layers</h2>
@@ -117,7 +124,7 @@ export default function HomePage() {
       <button type="button" className="add-layer" onClick={addLayer}>+ Add layer</button>
       {mode === 'xray'
         ? <Xray layers={layers} wavelength={wavelengths.xray} />
-        : <Neutron />}
+        : <Neutron layers={layers} wavelength={wavelengths.neutron} spin={spin} />}
     </main>
   );
 }
