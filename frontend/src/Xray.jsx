@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { calculateXray } from './api.js';
 import XrayPlot from './XrayPlot.jsx';
+import SldPlot from './SldPlot.jsx';
 import Temp from './temp.jsx';
 
 export default function Xray({ layers, wavelength }) {
@@ -42,6 +43,7 @@ export default function Xray({ layers, wavelength }) {
       </button>
       {error && <p role="alert">{error}</p>}
       <XrayPlot points={plot} />
+      <SldPlot points={rawResult?.sld_profile} />
       {results && (
         <section>
           <h2>X-ray properties</h2>
