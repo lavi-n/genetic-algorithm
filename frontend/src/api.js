@@ -23,15 +23,26 @@ export function getHealth() {
   return request('/health');
 }
 
-export function calculateXray(layers, wavelength) {
-  const numericFields = ['thickness', 'density', 'roughness'];
-  const payload = layers.map(layer => {
+export function prepareLayers(layers) {
+  const numericFields = ['thickness', 'density', 'roughness', 'magneticMoment'];
+  return layers.map(layer => {
     const result = { ...layer };
     for (const field of numericFields) {
-      result[field] = layer[field] === '' ? null : Number(layer[field]);
+      const value = layer[field];
+      if (value === '' || value === null || value === undefined) {
+        result[field] = null;
+      } else {
+        const number = Number(value);
+        if (!Number.isFinite(number)) throw new Error(`Enter a valid number for ${field} in layer ${layer.id}.`);
+        result[field] = number;
+      }
     }
     return result;
   });
+}
+
+export function calculateXray(layers, wavelength) {
+  const payload = prepareLayers(layers);
   return request('/xray/calculate', {
     method: 'POST',
     body: JSON.stringify({ layers: payload, wavelength_angstrom: Number(wavelength) }),

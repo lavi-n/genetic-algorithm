@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
-import './Page1.css';
-import { calculateXray } from './api.js';
+import React, { useRef, useState } from 'react';
+import './HomePage.css';
+import Xray from './Xray.jsx';
+import Neutron from './Neutron.jsx';
 
 function makeLayer(id) {
   return { id, repeat: false, name: `Layer ${id}`, thickness: '', density: '', roughness: '', magneticMoment: '' };
@@ -13,7 +14,7 @@ const fields = [
   ['magneticMoment', 'Magnetic moment (μB)'],
 ];
 
-export default function Page1() {
+export default function HomePage() {
   const [mode, setMode] = useState('xray');
   const [wavelengths, setWavelengths] = useState({ xray: '1.54', neutron: '2.9' });
   const [layers, setLayers] = useState(() => [
@@ -21,29 +22,7 @@ export default function Page1() {
     { ...makeLayer(2), name: 'Si', thickness: '0', density: '0', roughness: '0', magneticMoment: '0' },
   ]);
   const nextId = useRef(3);
-  const [xrayResults, setXrayResults] = useState(null);
-  const [calculationError, setCalculationError] = useState('');
-  const [calculating, setCalculating] = useState(false);
   const visibleFields = fields.filter(([key]) => mode === 'neutron' || key !== 'magneticMoment');
-
-  useEffect(() => {
-    setXrayResults(null);
-    setCalculationError('');
-  }, [layers, mode, wavelengths]);
-
-  async function runXrayCalculation() {
-    setCalculating(true);
-    setCalculationError('');
-    setXrayResults(null);
-    try {
-      const result = await calculateXray(layers, wavelengths.xray);
-      setXrayResults(result.layers);
-    } catch (error) {
-      setCalculationError(error.message);
-    } finally {
-      setCalculating(false);
-    }
-  }
 
   function updateLayer(id, field, value) {
     if (field === 'repeat' && (id === 1 || id === 2)) return;
@@ -100,6 +79,7 @@ export default function Page1() {
         </p>
       </fieldset>
       <h2>Layers</h2>
+      <p>Please enter the correct chemical formula for layer name (e.g: SiO2, La0.7Sr0.3MnO3)</p>
       <div className="layer-table-wrap">
         <table className="layer-table">
           <thead>
@@ -135,33 +115,9 @@ export default function Page1() {
         </table>
       </div>
       <button type="button" className="add-layer" onClick={addLayer}>+ Add layer</button>
-      {mode === 'xray' && (
-        <button type="button" className="add-layer" disabled={calculating} onClick={runXrayCalculation}>
-          {calculating ? 'Calculating…' : 'Calculate X-ray properties'}
-        </button>
-      )}
-      {calculationError && <p role="alert">{calculationError}</p>}
-      {mode === 'xray' && xrayResults && (
-        <section>
-          <h2>X-ray properties</h2>
-          <p>Scattering factors use the values in the element table for all wavelengths.</p>
-          <div className="layer-table-wrap">
-            <table className="layer-table">
-              <thead><tr>
-                <th>Layer</th><th>Mass (g/mol)</th><th>f1</th><th>f2</th><th>δ</th><th>β</th>
-              </tr></thead>
-              <tbody>{xrayResults.map(layer => (
-                <tr key={layer.id}>
-                  <td>{layer.name}</td>
-                  {['mass_g_mol', 'f1', 'f2', 'delta', 'beta'].map(key => (
-                    <td key={key}>{Number(layer[key]).toPrecision(6)}</td>
-                  ))}
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
-        </section>
-      )}
+      {mode === 'xray'
+        ? <Xray layers={layers} wavelength={wavelengths.xray} />
+        : <Neutron />}
     </main>
   );
 }
