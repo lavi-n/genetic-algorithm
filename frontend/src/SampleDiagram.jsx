@@ -1,0 +1,49 @@
+import React from 'react';
+
+const fills = ['#9db8d9', '#8fc4bb', '#c3b1dc', '#e3c58f', '#dcaeae'];
+
+// Cross-section of the stack, top layer first. Heights are indicative, not to scale.
+export default function SampleDiagram({ layers, mode }) {
+  let y = 70;
+  const bands = layers.map((layer, i) => {
+    const air = i === 0;
+    const substrate = i === layers.length - 1;
+    const thickness = Number(layer.thickness) || 0;
+    const height = air ? 0 : substrate ? 56 : Math.min(72, 26 + Math.sqrt(Math.max(0, thickness)) * 2);
+    const band = { layer, y, height, substrate, fill: substrate ? 'url(#hatch)' : fills[(i - 1) % fills.length] };
+    y += height;
+    return band;
+  });
+  const beam = mode === 'xray' ? '#6b3fc4' : '#0f8a7e';
+
+  return (
+    <figure className="sample">
+      <svg viewBox={`0 0 320 ${y + 4}`} role="img" aria-label={`Sample cross-section: ${layers.map(l => l.name).join(', ')}`}>
+        <defs>
+          <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="8" height="8" fill="#b9c2cf" />
+            <line x1="0" x2="0" y1="0" y2="8" stroke="#8b97a8" strokeWidth="2" />
+          </pattern>
+          <marker id="head" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+            <path d="M0 0L8 4L0 8z" fill={beam} />
+          </marker>
+        </defs>
+        <path d="M30 14L160 70" stroke={beam} strokeWidth="2.5" markerEnd="url(#head)" />
+        <path d="M160 70L290 14" stroke={beam} strokeWidth="2.5" markerEnd="url(#head)" />
+        <path d="M96 70A64 64 0 0 1 101 45" fill="none" stroke="#5b6778" />
+        <text x="84" y="62">θ</text>
+        <text x="160" y="24" textAnchor="middle">{layers[0]?.name}</text>
+        {bands.slice(1).map(({ layer, y, height, fill, substrate }) => (
+          <g key={layer.id}>
+            <rect x="10" y={y} width="300" height={height} fill={fill} stroke="#14233b" />
+            <rect x="80" y={y + height / 2 - 10} width="160" height="20" rx="3" fill="white" fillOpacity="0.85" />
+            <text x="160" y={y + height / 2 + 4} textAnchor="middle">
+              {layer.name}{!substrate && layer.thickness !== '' ? `, ${layer.thickness} Å` : ''}
+            </text>
+          </g>
+        ))}
+      </svg>
+      <figcaption>Sample cross-section, not to scale</figcaption>
+    </figure>
+  );
+}

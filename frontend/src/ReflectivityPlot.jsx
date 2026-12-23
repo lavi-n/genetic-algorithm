@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
  
-function Toggle({ label, off, on, checked, onChange }) {
+export function Toggle({ label, off, on, checked, onChange }) {
   return (
     <label className="toggle">
       <span>{off}</span>
@@ -10,8 +10,7 @@ function Toggle({ label, off, on, checked, onChange }) {
   );
 }
 
-export default function ReflectivityPlot({ title: heading, points, wavelength, series }) {
-  const [scale, setScale] = useState('linear');
+export default function ReflectivityPlot({ title: heading, points, wavelength, series, scale }) {
   const [axis, setAxis] = useState('angle');
   if (!points?.length) return null;
  
@@ -65,8 +64,7 @@ export default function ReflectivityPlot({ title: heading, points, wavelength, s
     <section>
       <h2>{heading}</h2>
       <div className="plot-controls">
-        <Toggle label="Plot against q" off="Angle" on="q" checked={useQ} onChange={checked => setAxis(checked ? 'q' : 'angle')} />
-        <Toggle label="Logarithmic y axis" off="Linear" on="Log" checked={scale === 'log'} onChange={checked => setScale(checked ? 'log' : 'linear')} />
+        <Toggle label="Reflectivity x axis: plot against q" off="X axis: angle" on="q" checked={useQ} onChange={checked => setAxis(checked ? 'q' : 'angle')} />
         {series.length > 1 && series.map(item => (
           <span key={item.key} className="legend">
             <svg width="28" height="8" aria-hidden="true"><line x1="0" x2="28" y1="4" y2="4" stroke={item.color} strokeWidth="3" strokeDasharray={item.dash} /></svg>

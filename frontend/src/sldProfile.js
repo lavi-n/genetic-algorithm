@@ -49,3 +49,19 @@ export function calculateSldProfile(layers, substrateThickness = 50) {
     sld_absorption: profile(z, 'sld_absorption_m2'),
   }));
 }
+
+// Neutron SLD for both spins, smoothed the same way. Spin 1 adds the magnetic SLD, spin 2 subtracts it.
+export function calculateNeutronSldProfile(layers) {
+  const forSpin = sign => calculateSldProfile(layers.map(layer => ({
+    ...layer,
+    sld_real_m2: layer.neutron_sld_real + sign * layer.magnetic_sld,
+    sld_absorption_m2: layer.neutron_sld_imaginary,
+  })));
+  const down = forSpin(-1);
+  return forSpin(1).map((point, i) => ({
+    depth_angstrom: point.depth_angstrom,
+    spin1: point.sld_real,
+    spin2: down[i].sld_real,
+    imaginary: point.sld_absorption,
+  }));
+}

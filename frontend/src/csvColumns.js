@@ -55,3 +55,10 @@ export const neutronLayerColumns = spin => [
   ['Effective SLD real (1/Å^2)', row => row.effective_sld.real],
   ['Effective SLD imaginary (1/Å^2)', row => row.effective_sld.imag],
 ];
+
+export const neutronSldColumns = [
+  field('Depth (Å)', 'depth_angstrom'),
+  field('Real SLD spin 1 (1/Å^2)', 'spin1'),
+  field('Real SLD spin 2 (1/Å^2)', 'spin2'),
+  field('Imaginary SLD (1/Å^2)', 'imaginary'),
+];

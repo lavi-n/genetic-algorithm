@@ -1,7 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import './HomePage.css';
 import Xray from './Xray.jsx';
 import Neutron from './Neutron.jsx';
+import SampleDiagram from './SampleDiagram.jsx';
 
 function makeLayer(id) {
   return { id, repeat: false, name: `Layer ${id}`, thickness: '', density: '', roughness: '', magneticMoment: '' };
@@ -22,7 +23,6 @@ export default function HomePage() {
     { ...makeLayer(1), name: 'Air', thickness: '0', density: '0', roughness: '0', magneticMoment: '0' },
     { ...makeLayer(2), name: 'Si', thickness: '0', density: '0', roughness: '0', magneticMoment: '0' },
   ]);
-  const nextId = useRef(3);
   const visibleFields = fields.filter(([key]) => mode === 'neutron' || key !== 'magneticMoment');
 
   function updateLayer(id, field, value) {
@@ -39,8 +39,10 @@ export default function HomePage() {
   }
 
   function addLayer() {
-    const layer = makeLayer(nextId.current++);
-    setLayers(current => [...current.slice(0, -1), layer, current[current.length - 1]]);
+    setLayers(current => {
+      const layer = makeLayer(Math.max(...current.map(item => item.id)) + 1);
+      return [...current.slice(0, -1), layer, current[current.length - 1]];
+    });
   }
 
   function moveLayer(id, direction) {
@@ -60,12 +62,21 @@ export default function HomePage() {
 
   return (
     <main className="layer-page">
-      <h1>Reflectivity</h1>
-      <fieldset>
-        <legend>Type</legend>
-        <label><input type="checkbox" checked={mode === 'xray'} onChange={() => setMode('xray')} /> X-ray</label>
-        {' '}
-        <label><input type="checkbox" checked={mode === 'neutron'} onChange={() => setMode('neutron')} /> Neutron</label>
+      <header className="masthead">
+        <h1>Reflectivity</h1>
+        <p>Model X-ray and polarised neutron reflection from a layered film.</p>
+      </header>
+      <div className="setup">
+      <fieldset className="panel">
+        <legend>Beam</legend>
+        <div className="segmented">
+          {[['xray', 'X-ray'], ['neutron', 'Neutron']].map(([value, label]) => (
+            <label key={value}>
+              <input type="radio" name="mode" checked={mode === value} onChange={() => setMode(value)} />
+              <span>{label}</span>
+            </label>
+          ))}
+        </div>
         <p className="beam-inputs">
           <label>
             Wavelength (Å){' '}
@@ -85,6 +96,9 @@ export default function HomePage() {
           )}
         </p>
       </fieldset>
+      <SampleDiagram layers={layers} mode={mode} />
+      </div>
+      <section className="panel">
       <h2>Layers</h2>
       <p>Please enter the correct chemical formula for layer name (e.g: SiO2, La0.7Sr0.3MnO3)</p>
       <div className="layer-table-wrap">
@@ -122,6 +136,7 @@ export default function HomePage() {
         </table>
       </div>
       <button type="button" className="add-layer" onClick={addLayer}>+ Add layer</button>
+      </section>
       {mode === 'xray'
         ? <Xray layers={layers} wavelength={wavelengths.xray} />
         : <Neutron layers={layers} wavelength={wavelengths.neutron} spin={spin} />}

@@ -1,10 +1,19 @@
 :root {
-  font-family: system-ui, sans-serif;
+  --ink: #14233b;
+  --muted: #5b6778;
+  --line: #cfd8e3;
+  --paper: #eef2f7;
+  --accent: #1f4e96;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
   line-height: 1.5;
-  color: #202124;
-  background: #fff;
+  color: var(--ink);
+  background-color: var(--paper);
+  /* graph paper */
+  background-image: linear-gradient(#dde4ee 1px, transparent 1px), linear-gradient(90deg, #dde4ee 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-.app { padding: 2rem; }
+:focus-visible { outline: 3px solid #d98e04; outline-offset: 2px; }

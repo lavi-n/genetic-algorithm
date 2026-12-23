@@ -78,3 +78,41 @@
 .sld-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
 @media (max-width: 700px) { .sld-row { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .toggle input::after { transition: none; } }
+
+/* Instrument layout */
+.masthead { border-bottom: 3px solid var(--ink); margin-bottom: 1.5rem; }
+.masthead h1 { margin: 0; font-size: 2.4rem; font-weight: 600; letter-spacing: -0.02em; }
+.masthead p { margin: 0 0 0.75rem; color: var(--muted); }
+.setup { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+.panel, .sample, .layer-page section {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 1rem 1.25rem;
+  margin: 0 0 1.5rem;
+  min-width: 0;
+}
+fieldset.panel legend { font-weight: 600; background: white; border: 1px solid var(--line); border-radius: 3px; padding: 0 0.6rem; }
+.sld-row section { margin: 0 0 1.5rem; }
+.layer-page h2 { margin: 0 0 0.75rem; font-size: 1.2rem; font-weight: 600; }
+.sample svg { width: 100%; max-height: 320px; font-size: 13px; fill: var(--ink); }
+.sample figcaption { font-size: 0.8rem; color: var(--muted); text-align: center; }
+.segmented { display: inline-flex; border: 1px solid var(--accent); border-radius: 4px; overflow: hidden; }
+.segmented input { position: absolute; opacity: 0; }
+.segmented span { display: block; padding: 0.4rem 1.4rem; cursor: pointer; color: var(--accent); }
+.segmented input:checked + span { background: var(--accent); color: white; }
+.segmented input:focus-visible + span { outline: 3px solid #d98e04; outline-offset: -3px; }
+.beam-inputs input { font: inherit; padding: 0.3rem 0.5rem; width: 7rem; border: 1px solid #aab5c4; border-radius: 3px; }
+.layer-table th { background: white; border-bottom: 2px solid var(--ink); font-weight: 600; }
+.layer-table tbody tr:hover { background: #f4f7fb; }
+.layer-page > .add-layer { margin-bottom: 1.5rem; }
+.layer-page p[role="alert"] { background: #fdecea; border-left: 4px solid #b42318; padding: 0.6rem 1rem; }
+section .add-layer + .add-layer { margin-top: 0.5rem; }
+@media (max-width: 800px) {
+  .setup { grid-template-columns: 1fr; }
+  .layer-page { padding: 1rem; }
+}
+
+.plot-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; background: #dfe8f5; border: 2px solid var(--accent, #1f4e96); border-radius: 4px; padding: 0.6rem 1.25rem; margin-bottom: 0.75rem; }
+.plot-set .sld-row > section { margin-bottom: 1.5rem; }
+.chart-key { display: flex; gap: 1rem; margin: 0; }

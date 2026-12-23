@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { calculateNeutron } from './api.js';
-import ReflectivityPlot from './ReflectivityPlot.jsx';
+import PlotSet from './PlotSet.jsx';
+import { calculateNeutronSldProfile } from './sldProfile.js';
 
 import CsvDownload from './CsvDownload.jsx';
-import { neutronReflectivityColumns, neutronLayerColumns } from './csvColumns.js';
+import { neutronReflectivityColumns, neutronLayerColumns, neutronSldColumns } from './csvColumns.js';
 
 const columns = [
   ['mass_g_mol', 'Mass (g/mol)'],
@@ -58,13 +59,22 @@ export default function Neutron({ layers, wavelength, spin }) {
       {error && <p role="alert">{error}</p>}
       {result && (
         <>
-          <ReflectivityPlot
-            title="Neutron reflectivity"
-            points={result.plot}
-            wavelength={result.wavelength_angstrom}
-            series={[
-              { key: 'reflectivity_spin1', name: 'Spin 1 (up)', color: '#c62828' },
-              { key: 'reflectivity_spin2', name: 'Spin 2 (down)', color: '#1d5fc4', dash: '7 5' },
+          <PlotSet
+            reflectivity={{
+              title: 'Neutron reflectivity',
+              points: result.plot,
+              wavelength: result.wavelength_angstrom,
+              series: [
+                { key: 'reflectivity_spin1', name: 'Spin 1 (up)', color: '#c62828' },
+                { key: 'reflectivity_spin2', name: 'Spin 2 (down)', color: '#1d5fc4', dash: '7 5' },
+              ],
+            }}
+            below={[
+              { title: 'Real SLD', unit: 'Å⁻²', points: calculateNeutronSldProfile(result.layers), series: [
+                { key: 'spin1', name: 'Spin 1 (up)', color: '#c62828' },
+                { key: 'spin2', name: 'Spin 2 (down)', color: '#1d5fc4', dash: '7 5' },
+              ] },
+              { title: 'Imaginary SLD', unit: 'Å⁻²', points: calculateNeutronSldProfile(result.layers), series: [{ key: 'imaginary', color: '#b4532a' }] },
             ]}
           />
           <section>
@@ -86,8 +96,14 @@ export default function Neutron({ layers, wavelength, spin }) {
           </section>
           <section>
             <h2>Download data</h2>
+            <CsvDownload label="Download all data" filename="neutron_all_data.csv" tables={[
+              { title: 'Reflectivity', columns: neutronReflectivityColumns(result.wavelength_angstrom), rows: result.plot },
+              { title: 'Layer properties', columns: neutronLayerColumns(result.spin), rows: result.layers },
+              { title: 'SLD profile', columns: neutronSldColumns, rows: calculateNeutronSldProfile(result.layers) },
+            ]} />
             <CsvDownload label="Download reflectivity CSV" filename="neutron_reflectivity.csv" columns={neutronReflectivityColumns(result.wavelength_angstrom)} rows={result.plot} />
             <CsvDownload label="Download layer properties CSV" filename="neutron_layers.csv" columns={neutronLayerColumns(result.spin)} rows={result.layers} />
+            <CsvDownload label="Download SLD profile CSV" filename="neutron_sld_profile.csv" columns={neutronSldColumns} rows={calculateNeutronSldProfile(result.layers)} />
           </section>
         </>
       )}
