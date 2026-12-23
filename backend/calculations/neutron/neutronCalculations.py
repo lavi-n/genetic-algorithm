@@ -5,7 +5,7 @@ from calculations.massAndAtomicFormFactors import (
     parse_formula, calculate_mass,calculate_nf1, calculate_nf2
 )
 from constants.physicalConstants import (
-    avogadro_number, hbar, neutron_mass, vacuum_permittivity, bohr_magneton, neutron_moment
+    avogadro_number, hbar, neutron_mass, vacuum_permittivity, bohr_magneton, neutron_moment, deg_to_rad
 )
 
 
@@ -61,21 +61,45 @@ def calculate_neutron_layers(layers: list[dict], wavelength: float, spin: int) -
             "neutron_sld_imaginary": neutron_sld_imaginary,
             "magnetic_sld": magnetic_sld,
             "effective_sld": effective_sld,
+            "wavelength_m": wavelength * 1e-10,
         })
     return results
 
-def calculate_dkz2_for_each_angle(angle_rad: float, wavelength: float) -> float:
-    """Calculate qz at each angle."""
-    qz = 4*math.pi*math.sin(angle_rad)/wavelength
-    dkz2 = qz*qz/4
+def calculate_reflectance_at_one_angle(layers: list[dict], wavelength: float, spin: int, angle_rad: float) -> complex:
+    """Calculate reflectivity components at each angle."""
+    calc_layers = calculate_neutron_layers(layers, wavelength, spin)
+    wl = calc_layers[0]["wavelength"]
+    qz = 4 * math.pi * math.sin(angle_rad) / wl
+    dkz2 = qz * qz / 4
+    kzbottom = cmath.sqrt(dkz2 - 4 * math.pi * -calc_layers[-1]["effective_sld"])
+    kztop = cmath.sqrt(dkz2 - 4 * math.pi * -calc_layers[-2]["effective_sld"])
+    roughness = calc_layers[-1]["roughness_m"]
+    fr = (kztop - kzbottom) / (kztop + kzbottom)
+    crn = fr * cmath.exp(-2 * (roughness**2) * kztop * kzbottom)
+    if len(calc_layers) > 2:
+        for i in range(len(calc_layers) - 3, -1, -1):
+            kzbottom = kztop
+            kztop = cmath.sqrt(dkz2 - 4 * math.pi * -calc_layers[i]["effective_sld"])
+            fr = (kztop - kzbottom) / (kztop + kzbottom)
+            roughness = calc_layers[i + 1]["roughness_m"]
+            crn = fr * cmath.exp(-2 * (roughness**2) * kztop * kzbottom)
+            thickness = calc_layers[i+1]["thickness_m"]
+            carg = cmath.exp(2j*thickness*kzbottom)
+            fr = (crn+fr*carg)/(1+fr*crn*carg)
+        nreflectivity = fr*fr.conjugate()
+    return nreflectivity
 
-    return dkz2
+def calculate_reflectivity_at_all_angles(layers: list[dict], wavelength: float) -> list[list[complex]]:
+    """Calculate reflectivity at all angles."""
+    calc_layers_1 = calculate_neutron_layers(layers, wavelength, 1)
+    calc_layers_2 = calculate_neutron_layers(layers, wavelength, 2)
 
-def calculate_kzbottom_for_each_angle(layers: list[dict], angle_rad: float, wavelength: float, spin: int)->complex:
-    """Calculate kzbottom for each angle"""
-    kzbottom = cmath.sqrt(calculate_dkz2_for_each_angle(angle_rad,wavelength)-4*math.pi*-calculate_neutron_layers(layers,wavelength,spin)[1]["effective_sld"])
-    return kzbottom
+    reflectivity_at_all_angles = []
+    for angle in range(50, 3001, 10):
+        angle_rad = angle * deg_to_rad
+        reflectivity_at_all_angles.append([angle_rad, [calculate_reflectance_at_one_angle(layers, wavelength,1,angle_rad)],[calculate_reflectance_at_one_angle(layers, wavelength,2,angle_rad)]])
+    return reflectivity_at_all_angles
 
+#Plots: 
+#spin 1 and spin 2 both in same plot: reflectivity vs theta and reflectivity vs q (linear and log y)
 
-
-    
