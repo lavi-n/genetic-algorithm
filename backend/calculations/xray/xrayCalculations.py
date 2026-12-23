@@ -33,7 +33,6 @@ def calculate_xray_layers(layers: list[dict], wavelength_angstrom: float) -> lis
             sld_real = radius_of_electron * number_density * f1
             sld_absorption = radius_of_electron * number_density * f2
             optical_factor = wavelength_m ** 2 / (2 * math.pi)
-            #not in API rn
             reflectivity_amplitude = sld_real + 1j * sld_absorption
             if not all(math.isfinite(value) for value in (
                 mass, f1, f2, number_density, sld_real, sld_absorption,
