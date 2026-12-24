@@ -58,3 +58,16 @@ export function calculateNeutron(layers, wavelength, spin, resolution) {
     body: JSON.stringify({ layers: prepareLayers(layers), wavelength_angstrom: Number(wavelength), spin: Number(spin), resolution: Number(resolution) }),
   });
 }
+
+export const csvUrl = (runId, name) => `/api/files/${runId}/${name}.csv`;
+
+// Read a CSV of numbers made by the backend. keys name the columns in order.
+export async function loadCsv(runId, name, keys) {
+  const response = await fetch(csvUrl(runId, name));
+  if (!response.ok) throw new Error(`Could not load ${name}.csv. Run the calculation again.`);
+  const lines = (await response.text()).trim().split(/\r?\n/).slice(1);
+  return lines.map(line => {
+    const cells = line.split(',');
+    return Object.fromEntries(keys.map((key, i) => [key, Number(cells[i])]));
+  });
+}

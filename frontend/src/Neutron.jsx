@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { calculateNeutron } from './api.js';
+import { calculateNeutron, loadCsv } from './api.js';
 import PlotSet from './PlotSet.jsx';
 
 import CsvDownload from './CsvDownload.jsx';
-import { neutronReflectivityColumns, neutronLayerColumns, neutronSldColumns } from './csvColumns.js';
 
 const columns = [
   ['mass_g_mol', 'Mass (g/mol)'],
@@ -42,7 +41,11 @@ export default function Neutron({ layers, wavelength, spin, resolution }) {
     setResult(null);
     try {
       const response = await calculateNeutron(layers, wavelength, spin, resolution);
-      if (run === latest.current) setResult(response);
+      const [reflectivity, profile] = await Promise.all([
+        loadCsv(response.run_id, 'reflectivity', ['angle_deg', 'q', 'reflectivity_spin1', 'reflectivity_spin2']),
+        loadCsv(response.run_id, 'sld_profile', ['depth_angstrom', 'spin1', 'spin2', 'imaginary']),
+      ]);
+      if (run === latest.current) setResult({ ...response, plot: reflectivity, sld_profile: profile });
     } catch (failure) {
       if (run === latest.current) setError(failure.message);
     } finally {
@@ -94,14 +97,10 @@ export default function Neutron({ layers, wavelength, spin, resolution }) {
           </section>
           <section>
             <h2>Download data</h2>
-            <CsvDownload label="Download all data" filename="neutron_all_data.csv" tables={[
-              { title: 'Reflectivity', columns: neutronReflectivityColumns, rows: result.plot },
-              { title: 'Layer properties', columns: neutronLayerColumns(result.spin), rows: result.layers },
-              { title: 'SLD profile', columns: neutronSldColumns, rows: result.sld_profile },
-            ]} />
-            <CsvDownload label="Download reflectivity CSV" filename="neutron_reflectivity.csv" columns={neutronReflectivityColumns} rows={result.plot} />
-            <CsvDownload label="Download layer properties CSV" filename="neutron_layers.csv" columns={neutronLayerColumns(result.spin)} rows={result.layers} />
-            <CsvDownload label="Download SLD profile CSV" filename="neutron_sld_profile.csv" columns={neutronSldColumns} rows={result.sld_profile} />
+            <CsvDownload label="Download all data" filename="neutron_all_data.csv" runId={result.run_id} name="all_data" />
+            <CsvDownload label="Download reflectivity CSV" filename="neutron_reflectivity.csv" runId={result.run_id} name="reflectivity" />
+            <CsvDownload label="Download layer properties CSV" filename="neutron_layers.csv" runId={result.run_id} name="layers" />
+            <CsvDownload label="Download SLD profile CSV" filename="neutron_sld_profile.csv" runId={result.run_id} name="sld_profile" />
           </section>
         </>
       )}

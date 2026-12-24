@@ -3,9 +3,9 @@ import math
 
 
 def calculate_sld_profile(layers: list[dict], substrate_thickness: float = 50) -> list[dict]:
-    thickness = [layer["thickness_m"] * 1e10 for layer in layers]  # angstrom
+    thickness = [layer["thickness_m"] * 1e10 for layer in layers] 
     pad = 30
-    thickness[-1] = substrate_thickness  # display depth of the substrate
+    thickness[-1] = substrate_thickness 
 
     interfaces = [0.0]
     for value in thickness[1:-1]:
@@ -14,7 +14,7 @@ def calculate_sld_profile(layers: list[dict], substrate_thickness: float = 50) -
 
     depths = {-pad + i * (end + pad) / 600 for i in range(601)}
     for z in interfaces:
-        depths.update((z - 1e-6, z + 1e-6))  # keeps sharp steps vertical
+        depths.update((z - 1e-6, z + 1e-6))
 
     def profile(z, key):
         value = layers[0][key]

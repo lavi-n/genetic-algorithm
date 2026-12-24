@@ -1,7 +1,7 @@
 import math
 import cmath
 
-from calculations.plot.qConversion import q_from_angle
+from calculations.qConversion import q_from_angle
 from calculations.massAndAtomicFormFactors import (
     parse_formula, calculate_mass, calculate_f1, calculate_f2,
 )
