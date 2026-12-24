@@ -1,8 +1,8 @@
 const field = (header, key) => [header, row => row[key]];
 
-const angleColumns = wavelength => [
+const angleColumns = [
   field('Grazing angle (deg)', 'angle_deg'),
-  ['q (1/Å)', row => 4 * Math.PI * Math.sin(row.angle_deg * Math.PI / 180) / wavelength],
+  field('q (1/Å)', 'q'),
 ];
 
 const layerColumns = [
@@ -14,8 +14,8 @@ const layerColumns = [
   field('Mass (g/mol)', 'mass_g_mol'),
 ];
 
-export const xrayReflectivityColumns = wavelength => [
-  ...angleColumns(wavelength),
+export const xrayReflectivityColumns = [
+  ...angleColumns,
   field('Reflectivity', 'reflectivity'),
 ];
 
@@ -35,8 +35,8 @@ export const sldColumns = [
   field('Absorption SLD (1/m^2)', 'sld_absorption'),
 ];
 
-export const neutronReflectivityColumns = wavelength => [
-  ...angleColumns(wavelength),
+export const neutronReflectivityColumns = [
+  ...angleColumns,
   field('Reflectivity spin 1 (up)', 'reflectivity_spin1'),
   field('Reflectivity spin 2 (down)', 'reflectivity_spin2'),
 ];

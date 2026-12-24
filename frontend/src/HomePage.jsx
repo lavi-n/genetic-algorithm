@@ -98,8 +98,8 @@ export default function HomePage() {
           )}
           
           <label>
-            Instrument Resolution{' '}
-            <input type="number" placeholder='0.0' value={delQ} onChange={event => setdelQ(event.target.value)} />
+            Instrument Resolution Δq (Å⁻¹){' '}
+            <input type="number" min="0" max="1" step="any" placeholder="0.0" value={delQ} onChange={event => setdelQ(event.target.value)} />
           </label>
         
         </p>
@@ -146,8 +146,8 @@ export default function HomePage() {
       <button type="button" className="add-layer" onClick={addLayer}>+ Add layer</button>
       </section>
       {mode === 'xray'
-        ? <Xray layers={layers} wavelength={wavelengths.xray} />
-        : <Neutron layers={layers} wavelength={wavelengths.neutron} spin={spin} />}
+        ? <Xray layers={layers} wavelength={wavelengths.xray} resolution={delQ} />
+        : <Neutron layers={layers} wavelength={wavelengths.neutron} spin={spin} resolution={delQ} />}
     </main>
   );
 }

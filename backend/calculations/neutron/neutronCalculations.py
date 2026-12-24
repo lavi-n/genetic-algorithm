@@ -1,6 +1,7 @@
 import math
 import cmath
 
+from calculations.plot.qConversion import q_from_angle
 from calculations.massAndAtomicFormFactors import (
     parse_formula, calculate_mass,calculate_nf1, calculate_nf2
 )
@@ -92,6 +93,6 @@ def calculate_reflectivity_at_all_angles(layers: list[dict], wavelength: float) 
     reflectivity_at_all_angles = []
     for angle in range(50, 3001, 10):
         angle_rad = angle * deg_to_rad * 0.001 # 0.05 to 3 degrees, same as X-ray
-        q = 4*math.pi*math.sin(angle_rad)/(wavelength*1e-10)
+        q = q_from_angle(angle_rad, wavelength) # 1/angstrom
         reflectivity_at_all_angles.append([q, [calculate_reflectance_at_one_angle(layers, wavelength,1,angle_rad)],[calculate_reflectance_at_one_angle(layers, wavelength,2,angle_rad)]])
     return reflectivity_at_all_angles

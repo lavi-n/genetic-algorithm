@@ -1,6 +1,7 @@
 import math
 import cmath
 
+from calculations.plot.qConversion import q_from_angle
 from calculations.massAndAtomicFormFactors import (
     parse_formula, calculate_mass, calculate_f1, calculate_f2,
 )
@@ -128,7 +129,8 @@ def calculate_reflectivity_at_all_angles(layers: list[dict], wavelength: float) 
         angle_deg = angle / 1000
         angle_rad = angle_deg * deg_to_rad
         reflectivity_at_all_angles.append(
-            {"angle_deg": angle_deg, **calculate_reflectance_at_one_angle(layers, wavelength, angle_rad)})
+            {"q": q_from_angle(angle_rad, wavelength), # 1/angstrom
+             **calculate_reflectance_at_one_angle(layers, wavelength, angle_rad)})
     return reflectivity_at_all_angles
 
 
@@ -165,12 +167,7 @@ def calculate_reflectance_for_each_layer(layers: list[dict], wavelength_m: float
 
     
 
-#edit once all angles are calculated, then calculate reflectivity phase for all angles and return a list of lists
-def calculate_reflectivity_phase_all_angles(layers: list[dict], wavelength_m: float,angle_rad: float,reflectivity_amplitude: complex) -> list[list[complex]]:
-    """Calculate reflectivity phase at all angles."""
-    reflectivity_phase_all_angles = []
-    for angle in range(50, 3001, 10):
-        angle_rad = angle * deg_to_rad * 0.001 # 0.05 to 3 step of 0.1
-        q = 4*math.pi*math.sin(angle_rad)/(wavelength_m)
-        reflectivity_phase_all_angles.append([q, [calculate_reflectivity_phase_for_each_layer(layers, wavelength_m, angle_rad, reflectivity_amplitude)]])
-    return reflectivity_phase_all_angles
+def calculate_reflectance_all_angles(layers: list[dict], wavelength_angstrom: float) -> list[list[float]]:
+    """Return [q, reflectivity] at every angle, with q in 1/angstrom."""
+    return [[row["q"], row["reflectivity"]]
+            for row in calculate_reflectivity_at_all_angles(layers, wavelength_angstrom)]

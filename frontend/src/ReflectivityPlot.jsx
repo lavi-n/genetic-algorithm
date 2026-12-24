@@ -10,7 +10,7 @@ export function Toggle({ label, off, on, checked, onChange }) {
   );
 }
 
-export default function ReflectivityPlot({ title: heading, points, wavelength, series, scale }) {
+export default function ReflectivityPlot({ title: heading, points, series, scale }) {
   const [axis, setAxis] = useState('angle');
   if (!points?.length) return null;
  
@@ -20,12 +20,10 @@ export default function ReflectivityPlot({ title: heading, points, wavelength, s
   const right = width - 24;
   const top = 22;
   const bottom = height - 58;
-  const canUseQ = Number.isFinite(Number(wavelength)) && Number(wavelength) > 0;
-  const useQ = axis === 'q' && canUseQ;
-  // q = 4 pi sin(theta) / lambda, in inverse angstrom
-  const toX = angle => useQ ? 4 * Math.PI * Math.sin(angle * Math.PI / 180) / Number(wavelength) : angle;
-  const minX = toX(points[0].angle_deg);
-  const maxX = toX(points[points.length - 1].angle_deg);
+  const useQ = axis === 'q';
+  const toX = point => useQ ? point.q : point.angle_deg;
+  const minX = toX(points[0]);
+  const maxX = toX(points[points.length - 1]);
   const xLabel = useQ ? 'q (Å⁻¹)' : 'Grazing angle (°)';
   const title = `${heading} versus ${useQ ? 'q' : 'grazing angle'}`;
   const values = points.flatMap(p => series.map(s => p[s.key])).filter(Number.isFinite);
@@ -47,7 +45,7 @@ export default function ReflectivityPlot({ title: heading, points, wavelength, s
         if (segment.length) segments.push(segment.join(' '));
         segment = [];
       } else {
-        segment.push(`${x(toX(point.angle_deg))},${y(value)}`);
+        segment.push(`${x(toX(point))},${y(value)}`);
       }
     }
     if (segment.length) segments.push(segment.join(' '));
