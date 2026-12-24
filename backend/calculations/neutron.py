@@ -1,14 +1,35 @@
+"""Neutron calculations."""
 import math
 import cmath
 
-from calculations.qConversion import q_from_angle
-from calculations.massAndAtomicFormFactors import (
-    parse_formula, calculate_mass,calculate_nf1, calculate_nf2
+from calculations.common import (
+    angle_from_q, calculate_mass, calculate_sld_profile, parse_formula, q_from_angle,
+    reflectivity_point, _sum_element_property,
 )
 from constants.physicalConstants import (
     avogadro_number, hbar, neutron_mass, vacuum_permittivity, bohr_magneton, neutron_moment, deg_to_rad
 )
 
+
+# --- Scattering lengths ---
+
+def calculate_nf1(composition: dict[str, float]) -> float:
+    return _sum_element_property(composition, "nf1") * 1e-15 #convert to m from fm
+
+
+def calculate_nf2(composition: dict[str, float]) -> float:
+    return _sum_element_property(composition, "nf2") * 1e-20 #convert to m from fm*1e-5
+
+
+def calculate_formula_nf1(formula: str) -> float:
+    return calculate_nf1(parse_formula(formula))
+
+
+def calculate_formula_nf2(formula: str) -> float:
+    return calculate_nf2(parse_formula(formula))
+
+
+# --- Reflectivity ---
 
 def calculate_neutron_layers(layers: list[dict], wavelength: float, spin: int) -> list[dict]:
     """Calculate the neutron potentials for each layer."""
@@ -96,3 +117,59 @@ def calculate_reflectivity_at_all_angles(layers: list[dict], wavelength: float) 
         q = q_from_angle(angle_rad, wavelength) # 1/angstrom
         reflectivity_at_all_angles.append([q, [calculate_reflectance_at_one_angle(layers, wavelength,1,angle_rad)],[calculate_reflectance_at_one_angle(layers, wavelength,2,angle_rad)]])
     return reflectivity_at_all_angles
+
+
+# --- Instrument resolution ---
+
+def apply_neutron_resolution(layers: list[dict], wavelength: float, spin: int,
+                             q: float, del_q: float) -> float:
+    """Return the resolution-averaged neutron reflectivity (one spin state) at q.
+
+    q and del_q are in 1/angstrom, wavelength is in angstrom.
+    """
+    if del_q <= 0:
+        return calculate_reflectance_at_one_angle(
+            layers, wavelength, spin, angle_from_q(q, wavelength)).real
+
+    q_step = del_q / 5
+    r_final = 0.0
+    r_normal = 0.0
+    for k in range(-5, 6):
+        i = k * q_step
+        q1 = q + i
+        factor = math.exp(-4 * i * i * math.log(2) / del_q**2)
+        r_final += calculate_reflectance_at_one_angle(
+            layers, wavelength, spin, angle_from_q(q1, wavelength)).real * factor
+        r_normal += factor
+
+    return r_final / r_normal
+
+
+def neutron_reflectivity_data(layers: list[dict], wavelength: float, rows: list[list],
+                              del_q: float) -> list[dict]:
+    """Each row is [q, [spin 1 reflectivity], [spin 2 reflectivity]], unsmeared."""
+    data = []
+    for q, (spin1,), (spin2,) in rows:
+        values = [spin1.real, spin2.real]
+        if del_q > 0:
+            values = [apply_neutron_resolution(layers, wavelength, spin, q, del_q)
+                      for spin in (1, 2)]
+        data.append({**reflectivity_point(q, wavelength),
+                     "reflectivity_spin1": values[0], "reflectivity_spin2": values[1]})
+    return data
+
+
+# --- SLD profile ---
+
+def calculate_neutron_sld_profile(layers: list[dict]) -> list[dict]:
+    """Both spins: spin 1 adds the magnetic SLD, spin 2 subtracts it."""
+    def for_spin(sign):
+        return calculate_sld_profile([{
+            **layer,
+            "sld_real_m2": layer["neutron_sld_real"] + sign * layer["magnetic_sld"],
+            "sld_absorption_m2": layer["neutron_sld_imaginary"],
+        } for layer in layers])
+
+    return [{"depth_angstrom": up["depth_angstrom"], "spin1": up["sld_real"],
+             "spin2": down["sld_real"], "imaginary": up["sld_absorption"]}
+            for up, down in zip(for_spin(1), for_spin(-1))]

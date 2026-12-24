@@ -1,8 +1,12 @@
+"""Code shared by the X-ray and neutron calculations."""
 import math
 import re
 from typing import cast
 
 from constants.AtomicScatteringFactors import get_element
+
+
+# --- Chemical formulas ---
 
 NUMBER = re.compile(r"(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)")
 TOKEN = re.compile(r"[A-Z][a-z]?|[a-z]{1,2}|[0-9]+(?:\.[0-9]+)?|\.[0-9]+|[()]")
@@ -66,36 +70,53 @@ def calculate_mass(composition: dict[str, float]) -> float:
     return _sum_element_property(composition, "atomic_weight")
 
 
-def calculate_f1(composition: dict[str, float]) -> float:
-    return _sum_element_property(composition, "f1")
-
-
-def calculate_f2(composition: dict[str, float]) -> float:
-    return _sum_element_property(composition, "f2")
-
-def calculate_nf1(composition: dict[str, float]) -> float:
-    return _sum_element_property(composition, "nf1") * 1e-15 #convert to m from fm
-
-
-def calculate_nf2(composition: dict[str, float]) -> float:
-    return _sum_element_property(composition, "nf2") * 1e-20 #convert to m from fm*1e-5
-
-
 def calculate_formula_mass(formula: str) -> float:
     return calculate_mass(parse_formula(formula))
 
 
-def calculate_formula_f1(formula: str) -> float:
-    return calculate_f1(parse_formula(formula))
+# --- Angle and q ---
+
+def q_from_angle(angle_rad: float, wavelength: float) -> float:
+    """q in 1/angstrom for a grazing angle; wavelength in angstrom."""
+    return 4 * math.pi * math.sin(angle_rad) / wavelength
 
 
-def calculate_formula_f2(formula: str) -> float:
-    return calculate_f2(parse_formula(formula))
+def angle_from_q(q: float, wavelength: float) -> float:
+    """Grazing angle in radians for q in 1/angstrom."""
+    return math.asin(q * wavelength / (4 * math.pi))
 
 
-def calculate_formula_nf1(formula: str) -> float:
-    return calculate_nf1(parse_formula(formula))
+def reflectivity_point(q: float, wavelength: float) -> dict:
+    return {"angle_deg": math.degrees(angle_from_q(q, wavelength)), "q": q}
 
 
-def calculate_formula_nf2(formula: str) -> float:
-    return calculate_nf2(parse_formula(formula))
+# --- SLD profile ---
+
+def calculate_sld_profile(layers: list[dict], substrate_thickness: float = 50) -> list[dict]:
+    thickness = [layer["thickness_m"] * 1e10 for layer in layers] 
+    pad = 30
+    thickness[-1] = substrate_thickness 
+
+    interfaces = [0.0]
+    for value in thickness[1:-1]:
+        interfaces.append(interfaces[-1] + value)
+    end = interfaces[-1] + thickness[-1]
+
+    depths = {-pad + i * (end + pad) / 600 for i in range(601)}
+    for z in interfaces:
+        depths.update((z - 1e-6, z + 1e-6))
+
+    def profile(z, key):
+        value = layers[0][key]
+        for i, position in enumerate(interfaces, start=1):
+            sigma = layers[i]["roughness_m"] * 1e10
+            if sigma > 0:
+                fraction = 0.5 * (1 + math.erf((z - position) / (sigma * math.sqrt(2))))
+            else:
+                fraction = 1 if z >= position else 0
+            value += (layers[i][key] - layers[i - 1][key]) * fraction
+        return value
+
+    return [{"depth_angstrom": z,
+             "sld_real": profile(z, "sld_real_m2"),
+             "sld_absorption": profile(z, "sld_absorption_m2")} for z in sorted(depths)]

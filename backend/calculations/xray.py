@@ -1,12 +1,33 @@
+"""X-ray calculations."""
 import math
 import cmath
 
-from calculations.qConversion import q_from_angle
-from calculations.massAndAtomicFormFactors import (
-    parse_formula, calculate_mass, calculate_f1, calculate_f2,
+from calculations.common import (
+    angle_from_q, calculate_mass, parse_formula, q_from_angle, reflectivity_point,
+    _sum_element_property,
 )
 from constants.physicalConstants import avogadro_number, radius_of_electron, deg_to_rad
 
+
+# --- Scattering factors ---
+
+def calculate_f1(composition: dict[str, float]) -> float:
+    return _sum_element_property(composition, "f1")
+
+
+def calculate_f2(composition: dict[str, float]) -> float:
+    return _sum_element_property(composition, "f2")
+
+
+def calculate_formula_f1(formula: str) -> float:
+    return calculate_f1(parse_formula(formula))
+
+
+def calculate_formula_f2(formula: str) -> float:
+    return calculate_f2(parse_formula(formula))
+
+
+# --- Reflectivity ---
 
 def calculate_xray_layers(layers: list[dict], wavelength_angstrom: float) -> list[dict]:
     """Prepare SI layer properties and X-ray optical constants."""
@@ -171,3 +192,41 @@ def calculate_reflectance_all_angles(layers: list[dict], wavelength_angstrom: fl
     """Return [q, reflectivity] at every angle, with q in 1/angstrom."""
     return [[row["q"], row["reflectivity"]]
             for row in calculate_reflectivity_at_all_angles(layers, wavelength_angstrom)]
+
+
+# --- Instrument resolution ---
+
+def apply_xray_resolution(layers: list[dict], wavelength: float, q: float,
+                          del_q: float) -> float:
+    """Return the resolution-averaged X-ray reflectivity at q.
+
+    q and del_q are in 1/angstrom, wavelength is in angstrom.
+    """
+    if del_q <= 0:
+        return calculate_reflectance_at_one_angle(
+            layers, wavelength, angle_from_q(q, wavelength))["reflectivity"]
+
+    q_step = del_q / 5
+    r_final = 0.0
+    r_normal = 0.0
+    for k in range(-5, 6):
+        i = k * q_step
+        q1 = q + i
+        factor = math.exp(-4 * i * i * math.log(2) / del_q**2)
+        r_final += calculate_reflectance_at_one_angle(
+            layers, wavelength, angle_from_q(q1, wavelength))["reflectivity"] * factor
+        r_normal += factor
+
+    return r_final / r_normal
+
+
+def xray_reflectivity_data(layers: list[dict], wavelength: float, rows: list[dict],
+                           del_q: float) -> list[dict]:
+    """rows are the unsmeared results from calculate_reflectivity_at_all_angles."""
+    data = []
+    for row in rows:
+        value = row["reflectivity"]
+        if del_q > 0:
+            value = apply_xray_resolution(layers, wavelength, row["q"], del_q)
+        data.append({**reflectivity_point(row["q"], wavelength), "reflectivity": value})
+    return data

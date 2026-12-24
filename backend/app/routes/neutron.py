@@ -6,10 +6,9 @@ from app.csv_files import neutron_tables, write_files
 from app.models import NeutronRequest
 from app.routes.layers import validate_layers
 from app.serialization import json_values
-from calculations.smearedReflectivity import neutron_reflectivity_data
-from calculations.sldProfile import calculate_neutron_sld_profile
-from calculations.neutron.neutronCalculations import (
-    calculate_neutron_layers, calculate_reflectivity_at_all_angles,
+from calculations.neutron import (
+    calculate_neutron_layers, calculate_neutron_sld_profile, calculate_reflectivity_at_all_angles,
+    neutron_reflectivity_data,
 )
 
 router = APIRouter()

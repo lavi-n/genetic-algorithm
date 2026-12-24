@@ -4,9 +4,10 @@ from app.csv_files import XRAY, write_files
 from app.models import XrayRequest
 from app.routes.layers import validate_layers
 from app.serialization import json_values
-from calculations.smearedReflectivity import xray_reflectivity_data
-from calculations.sldProfile import calculate_sld_profile
-from calculations.xray.xrayCalculations import calculate_xray_layers, calculate_reflectivity_at_all_angles
+from calculations.common import calculate_sld_profile
+from calculations.xray import (
+    calculate_xray_layers, calculate_reflectivity_at_all_angles, xray_reflectivity_data,
+)
 
 router = APIRouter()
 
