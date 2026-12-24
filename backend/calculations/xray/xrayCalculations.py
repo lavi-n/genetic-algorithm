@@ -171,5 +171,6 @@ def calculate_reflectivity_phase_all_angles(layers: list[dict], wavelength_m: fl
     reflectivity_phase_all_angles = []
     for angle in range(50, 3001, 10):
         angle_rad = angle * deg_to_rad * 0.001 # 0.05 to 3 step of 0.1
-        reflectivity_phase_all_angles.append([angle_rad, [calculate_reflectivity_phase_for_each_layer(layers, wavelength_m, angle_rad, reflectivity_amplitude)]])
+        q = 4*math.pi*math.sin(angle_rad)/(wavelength_m)
+        reflectivity_phase_all_angles.append([q, [calculate_reflectivity_phase_for_each_layer(layers, wavelength_m, angle_rad, reflectivity_amplitude)]])
     return reflectivity_phase_all_angles

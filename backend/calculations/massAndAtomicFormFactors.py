@@ -78,7 +78,7 @@ def calculate_nf1(composition: dict[str, float]) -> float:
 
 
 def calculate_nf2(composition: dict[str, float]) -> float:
-    return _sum_element_property(composition, "nf2") * 1e-15 #convert to m from fm
+    return _sum_element_property(composition, "nf2") * 1e-20 #convert to m from fm*1e-5
 
 
 def calculate_formula_mass(formula: str) -> float:

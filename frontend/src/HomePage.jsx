@@ -19,6 +19,7 @@ export default function HomePage() {
   const [mode, setMode] = useState('xray');
   const [wavelengths, setWavelengths] = useState({ xray: '1.54', neutron: '2.9' });
   const [spin, setSpin] = useState('1');
+  const[delQ, setdelQ] = useState('0.0');
   const [layers, setLayers] = useState(() => [
     { ...makeLayer(1), name: 'Air', thickness: '0', density: '0', roughness: '0', magneticMoment: '0' },
     { ...makeLayer(2), name: 'Si', thickness: '0', density: '0', roughness: '0', magneticMoment: '0' },
@@ -87,6 +88,7 @@ export default function HomePage() {
               value={wavelengths[mode]}
               onChange={event => setWavelengths(current => ({ ...current, [mode]: event.target.value }))}
             />
+
           </label>
           {mode === 'neutron' && (
             <label>
@@ -94,6 +96,12 @@ export default function HomePage() {
               <input type="number" min="1" max="2" step="1" value={spin} onChange={event => setSpin(event.target.value)} />
             </label>
           )}
+          
+          <label>
+            Instrument Resolution{' '}
+            <input type="number" placeholder='0.0' value={delQ} onChange={event => setdelQ(event.target.value)} />
+          </label>
+        
         </p>
       </fieldset>
       <SampleDiagram layers={layers} mode={mode} />
