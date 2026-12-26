@@ -3,7 +3,7 @@ import math
 import cmath
 
 from calculations.common import (
-    angle_from_q, calculate_mass, calculate_sld_profile, parse_formula, q_from_angle,
+    angle_from_q, calculate_mass, calculate_sld_profile, expand_repeats, parse_formula, q_from_angle,
     reflectivity_point, _sum_element_property,
 )
 from constants.physicalConstants import (
@@ -69,7 +69,8 @@ def calculate_neutron_layers(layers: list[dict], wavelength: float, spin: int) -
         results.append({
             "id": layer["id"],
             "name": layer["name"],
-            "repeat": layer["repeat"],
+            "group": layer.get("group"),
+            "repeat_count": layer.get("repeat_count", 1),
             "thickness_m": thickness * 1e-10,
             "roughness_m": roughness * 1e-10,
             "density_kg_m3": density,
@@ -89,7 +90,7 @@ def calculate_neutron_layers(layers: list[dict], wavelength: float, spin: int) -
 
 def calculate_reflectance_at_one_angle(layers: list[dict], wavelength: float, spin: int, angle_rad: float) -> complex:
     """Calculate reflectivity components at each angle."""
-    calc_layers = calculate_neutron_layers(layers, wavelength, spin)
+    calc_layers = expand_repeats(calculate_neutron_layers(layers, wavelength, spin))
     wl = calc_layers[0]["wavelength_m"]
     qz = 4 * math.pi * math.sin(angle_rad) / wl
     dkz2 = qz * qz / 4

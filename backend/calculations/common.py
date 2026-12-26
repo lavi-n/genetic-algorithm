@@ -1,6 +1,7 @@
 """Code shared by the X-ray and neutron calculations."""
 import math
 import re
+from itertools import groupby
 from typing import cast
 
 from constants.AtomicScatteringFactors import get_element
@@ -74,6 +75,25 @@ def calculate_formula_mass(formula: str) -> float:
     return calculate_mass(parse_formula(formula))
 
 
+# --- Repeat groups ---
+
+def expand_repeats(layers: list[dict]) -> list[dict]:
+    """Unroll repeat groups into the full stack, top layer first.
+
+    Neighbouring layers with the same "group" are repeated together as a block,
+    "repeat_count" times: group (A, B) x 3 becomes A B A B A B.
+    Expanded layers have group None, so expanding twice changes nothing.
+    """
+    result = []
+    for group, members in groupby(layers, key=lambda layer: layer.get("group")):
+        block = list(members)
+        if group is None:
+            result.extend(block)
+        else:
+            result.extend([{**layer, "group": None} for layer in block] * block[0]["repeat_count"])
+    return result
+
+
 # --- Angle and q ---
 
 def q_from_angle(angle_rad: float, wavelength: float) -> float:
@@ -93,6 +113,7 @@ def reflectivity_point(q: float, wavelength: float) -> dict:
 # --- SLD profile ---
 
 def calculate_sld_profile(layers: list[dict], substrate_thickness: float = 50) -> list[dict]:
+    layers = expand_repeats(layers)
     thickness = [layer["thickness_m"] * 1e10 for layer in layers] 
     pad = 30
     thickness[-1] = substrate_thickness 
@@ -102,7 +123,8 @@ def calculate_sld_profile(layers: list[dict], substrate_thickness: float = 50) -
         interfaces.append(interfaces[-1] + value)
     end = interfaces[-1] + thickness[-1]
 
-    depths = {-pad + i * (end + pad) / 600 for i in range(601)}
+    steps = max(600, 10 * len(layers))  # long multilayers need a finer grid
+    depths = {-pad + i * (end + pad) / steps for i in range(steps + 1)}
     for z in interfaces:
         depths.update((z - 1e-6, z + 1e-6))
 

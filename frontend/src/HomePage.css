@@ -116,3 +116,30 @@ section .add-layer + .add-layer { margin-top: 0.5rem; }
 .plot-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; background: #dfe8f5; border: 2px solid var(--accent, #1f4e96); border-radius: 4px; padding: 0.6rem 1.25rem; margin-bottom: 0.75rem; }
 .plot-set .sld-row > section { margin-bottom: 1.5rem; }
 .chart-key { display: flex; gap: 1rem; margin: 0; }
+
+/* Repeat groups */
+.hint { margin: 0 0 0.5rem; font-size: 0.9rem; color: var(--muted); }
+.layer-table th, .layer-table td { padding: 0.45rem 0.6rem; }
+.layer-table .tick { width: 2.5rem; text-align: center; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.layer-table tr.group-head td, .layer-table tbody tr.group-head:hover { background: #eef3fa; }
+.layer-table tr.group-head td:first-child, .layer-table tr.in-group td:first-child { box-shadow: inset 3px 0 var(--accent); }
+.group-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.group-bar label { font-weight: 600; }
+.layer-table .group-bar input { width: 5rem; min-width: 0; padding: 0.3rem 0.5rem; }
+.group-bar button { font: inherit; font-size: 0.9rem; padding: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.add-layer.secondary { background: white; color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.add-layer.secondary:hover:enabled { background: #eef3fa; }
+.add-layer:disabled { opacity: 0.45; cursor: default; }
+.layer-table input.name-input { min-width: 22rem; }
+
+/* Confirmation pop-up */
+.confirm { width: min(26rem, calc(100vw - 2rem)); padding: 1.25rem 1.5rem; border: 0; border-top: 4px solid #b42318; border-radius: 8px; background: white; color: var(--ink); box-shadow: 0 16px 48px rgba(20, 35, 59, 0.3); }
+.confirm::backdrop { background: rgba(20, 35, 59, 0.5); }
+.confirm h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
+.confirm p { margin: 0 0 1.25rem; color: var(--muted); overflow-wrap: anywhere; }
+.confirm-buttons { display: flex; justify-content: flex-end; gap: 0.6rem; }
+.confirm button { font: inherit; padding: 0.5rem 1rem; border: 1px solid #b8bec7; border-radius: 5px; background: white; color: var(--ink); cursor: pointer; }
+.confirm button:hover { background: #f3f5f7; }
+.confirm button.danger { border-color: #b42318; background: #b42318; color: white; }
+.confirm button.danger:hover { background: #8f1c13; }

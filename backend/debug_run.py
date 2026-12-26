@@ -23,6 +23,8 @@ LAYERS = [
     {"name": "Fe", "thickness": 200, "density": 7870, "roughness": 5, "magnetic_moment": 2.2},
     {"name": "Si", "thickness": 0, "density": 2330, "roughness": 3, "magnetic_moment": 0},
 ]
+# To repeat neighbouring layers as a block, give each of them the same "group"
+# and "repeat_count", e.g. {"name": "Fe", ..., "group": 1, "repeat_count": 10}.
 XRAY_WAVELENGTH = 1.54     # angstrom
 NEUTRON_WAVELENGTH = 2.9   # angstrom
 DEL_Q = 0.05                # 1/angstrom
@@ -32,7 +34,6 @@ OUTPUT = Path(__file__).with_name("debug_output.dat")
 
 for number, layer in enumerate(LAYERS, start=1):
     layer.setdefault("id", number)
-    layer.setdefault("repeat", False)
 
 
 def angles_deg():
@@ -78,7 +79,8 @@ def xray_rows():
 def neutron_rows(spin):
     """Repeats the steps in neutron.calculate_reflectance_at_one_angle to keep the
     intermediate values, then checks the result against that function."""
-    layers = neutron.calculate_neutron_layers(LAYERS, NEUTRON_WAVELENGTH, spin)
+    layers = common.expand_repeats(
+        neutron.calculate_neutron_layers(LAYERS, NEUTRON_WAVELENGTH, spin))
     rows = []
     for angle in angles_deg():
         angle_rad = angle * constants.deg_to_rad

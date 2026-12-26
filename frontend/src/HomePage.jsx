@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import './HomePage.css';
 import Xray from './Xray.jsx';
 import Neutron from './Neutron.jsx';
+import ConfirmDialog from './ConfirmDialog.jsx';
 import SampleDiagram from './SampleDiagram.jsx';
+import { canGroup, dissolveSmallGroups, moveGroup, moveLayer, toBlocks } from './stack.js';
 
 function makeLayer(id) {
-  return { id, repeat: false, name: `Layer ${id}`, thickness: '', density: '', roughness: '', magneticMoment: '' };
+  return { id, group: null, name: '', thickness: '', density: '', roughness: '', magneticMoment: '' };
 }
 
 const fields = [
@@ -24,10 +26,16 @@ export default function HomePage() {
     { ...makeLayer(1), name: 'Air', thickness: '0', density: '0', roughness: '0', magneticMoment: '0' },
     { ...makeLayer(2), name: 'Si', thickness: '0', density: '0', roughness: '0', magneticMoment: '0' },
   ]);
+  const [repeats, setRepeats] = useState({}); // group id -> number of repeats, as typed
+  const [selected, setSelected] = useState([]); // layer ids ticked for grouping
+  const [confirmRequest, setConfirmRequest] = useState(null);
+  const groups = toBlocks(layers)
+    .filter(block => block.group !== null)
+    .map(block => ({ id: block.group, repeats: repeats[block.group] }));
+  const groupsKey = JSON.stringify(groups); // changes only when the groups do
   const visibleFields = fields.filter(([key]) => mode === 'neutron' || key !== 'magneticMoment');
 
   function updateLayer(id, field, value) {
-    if (field === 'repeat' && (id === 1 || id === 2)) return;
     setLayers(current => current.map(layer => {
       if (layer.id !== id) return layer;
       if (layer.name.trim().toLowerCase() === 'air' && ['name', 'thickness', 'density', 'roughness', 'magneticMoment'].includes(field)) return layer;
@@ -39,26 +47,95 @@ export default function HomePage() {
     }));
   }
 
+  const nextId = current => Math.max(...current.map(item => item.id)) + 1;
+
   function addLayer() {
-    setLayers(current => {
-      const layer = makeLayer(Math.max(...current.map(item => item.id)) + 1);
-      return [...current.slice(0, -1), layer, current[current.length - 1]];
-    });
+    setLayers(current => [...current.slice(0, -1), makeLayer(nextId(current)), current[current.length - 1]]);
   }
 
-  function moveLayer(id, direction) {
+  function addLayerToGroup(group) {
     setLayers(current => {
-      const index = current.findIndex(layer => layer.id === id);
-      const target = index + direction;
-      if (index <= 0 || index >= current.length - 1 || target <= 0 || target >= current.length - 1) return current;
-      const updated = [...current];
-      [updated[index], updated[target]] = [updated[target], updated[index]];
-      return updated;
+      const end = current.findLastIndex(layer => layer.group === group) + 1;
+      return [...current.slice(0, end), { ...makeLayer(nextId(current)), group }, ...current.slice(end)];
     });
   }
 
   function deleteLayer(id) {
-    setLayers(current => current.filter(layer => layer.id !== id || layer.id === 1 || layer.id === 2));
+    const layer = layers.find(item => item.id === id);
+    const lastPair = layer.group !== null && layers.filter(item => item.group === layer.group).length === 2;
+    const warning = lastPair ? ' The other layer in this group will no longer repeat.' : '';
+    setConfirmRequest({
+      title: 'Delete layer?',
+      message: `Are you sure you want to delete ${layer.name.trim() || 'this empty layer'}?${warning}`,
+      action: 'Delete layer',
+      onConfirm: () => {
+        setSelected(current => current.filter(item => item !== id));
+        setLayers(current => dissolveSmallGroups(current.filter(layer => layer.id !== id || layer.id === 1 || layer.id === 2)));
+      },
+    });
+  }
+
+  function toggleSelected(id, checked) {
+    setSelected(current => (checked ? [...current, id] : current.filter(item => item !== id)));
+  }
+
+  function groupSelected() {
+    const group = Math.max(0, ...layers.map(layer => layer.group ?? 0)) + 1;
+    setRepeats(current => ({ ...current, [group]: '2' }));
+    setLayers(current => current.map(layer => (selected.includes(layer.id) ? { ...layer, group } : layer)));
+    setSelected([]);
+  }
+
+  function deleteGroup(group) {
+    const ids = layers.filter(layer => layer.group === group).map(layer => layer.id);
+    setConfirmRequest({
+      title: 'Delete group?',
+      message: `Are you sure you want to delete this group and all ${ids.length} of its layers?`,
+      action: 'Delete group',
+      onConfirm: () => setLayers(current => current.filter(layer => layer.group !== group)),
+    });
+  }
+
+  function ungroup(group) {
+    setConfirmRequest({
+      title: 'Ungroup layers?',
+      message: 'Are you sure you want to ungroup these layers? They will no longer repeat.',
+      action: 'Ungroup',
+      onConfirm: () => setLayers(current => current.map(layer => (layer.group === group ? { ...layer, group: null } : layer))),
+    });
+  }
+
+  const deleteIcon = (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+      <path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7" />
+    </svg>
+  );
+
+  function layerRow(layer, block, blockIndex, position, blockCount) {
+    const air = layer.name.trim().toLowerCase() === 'air';
+    const fixed = layer.id === 1 || layer.id === 2;
+    const grouped = block.group !== null;
+    // Grouped layers move within their group; others move among the blocks between Air and substrate.
+    const noUp = fixed || (grouped ? position === 0 : blockIndex <= 1);
+    const noDown = fixed || (grouped ? position === block.layers.length - 1 : blockIndex >= blockCount - 2);
+    return (
+      <tr key={layer.id} className={grouped ? 'in-group' : undefined}>
+        <td className="tick">
+          {!fixed && !grouped && <input type="checkbox" aria-label={`Select layer ${layer.id} to repeat`} checked={selected.includes(layer.id)} onChange={event => toggleSelected(layer.id, event.target.checked)} />}
+        </td>
+        <td><input type="text" className="name-input" placeholder="Enter chemical formula for the layer here" aria-label={`Name of layer ${layer.id}`} value={layer.name} disabled={air} onChange={event => updateLayer(layer.id, 'name', event.target.value)} /></td>
+        {visibleFields.map(([key, label]) => (
+          <td key={key}><input type="number" step="any" aria-label={`${label} of layer ${layer.id}`} value={layer[key]} disabled={(air && ['thickness', 'density', 'roughness', 'magneticMoment'].includes(key)) || (layer.id === 2 && key === 'thickness')} onChange={event => updateLayer(layer.id, key, event.target.value)} /></td>
+        ))}
+        <td>
+          <div className="layer-actions">
+            <button type="button" aria-label={`Move ${layer.name || 'empty layer'} up`} title="Move up" disabled={noUp} onClick={() => setLayers(current => moveLayer(current, layer.id, -1))}>↑</button>
+            <button type="button" aria-label={`Move ${layer.name || 'empty layer'} down`} title="Move down" disabled={noDown} onClick={() => setLayers(current => moveLayer(current, layer.id, 1))}>↓</button>
+            {!fixed && <button type="button" className="delete-layer" aria-label={`Delete ${layer.name || 'empty layer'}`} title="Delete layer" onClick={() => deleteLayer(layer.id)}>{deleteIcon}</button>}
+          </div>
+        </td>
+      </tr>
+    );
   }
 
   return (
@@ -104,50 +181,60 @@ export default function HomePage() {
         
         </p>
       </fieldset>
-      <SampleDiagram layers={layers} mode={mode} />
+      <SampleDiagram layers={layers} repeats={repeats} mode={mode} />
       </div>
       <section className="panel">
       <h2>Layers</h2>
-      <p>Please enter the correct chemical formula for layer name (e.g: SiO2, La0.7Sr0.3MnO3)</p>
+      <p className="hint">Name each layer with its chemical formula, such as SiO2 or La0.7Sr0.3MnO3. To repeat layers, tick 2 or more neighbours.</p>
       <div className="layer-table-wrap">
         <table className="layer-table">
           <thead>
             <tr>
-              <th scope="col">Repeat?</th>
+              <th scope="col" className="tick"><span className="visually-hidden">Select</span></th>
               <th scope="col">Name</th>
               {visibleFields.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}
               <th scope="col">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {layers.map((layer, index) => (
-              <tr key={layer.id}>
-                <td><input type="checkbox" aria-label={`Repeat layer ${layer.id}`} checked={layer.repeat} disabled={layer.id === 1 || layer.id === 2} onChange={event => updateLayer(layer.id, 'repeat', event.target.checked)} /></td>
-                <td><input type="text" aria-label={`Name of layer ${layer.id}`} value={layer.name} disabled={layer.name.trim().toLowerCase() === 'air'} onChange={event => updateLayer(layer.id, 'name', event.target.value)} /></td>
-                {visibleFields.map(([key, label]) => (
-                  <td key={key}><input type="number" step="any" aria-label={`${label} of layer ${layer.id}`} value={layer[key]} disabled={(layer.name.trim().toLowerCase() === 'air' && ['thickness', 'density', 'roughness', 'magneticMoment'].includes(key)) || (layer.id === 2 && key === 'thickness')} onChange={event => updateLayer(layer.id, key, event.target.value)} /></td>
-                ))}
-                <td>
-                  <div className="layer-actions">
-                    <button type="button" aria-label={`Move ${layer.name} up`} title="Move up" disabled={index <= 1 || index === layers.length - 1} onClick={() => moveLayer(layer.id, -1)}>↑</button>
-                    <button type="button" aria-label={`Move ${layer.name} down`} title="Move down" disabled={index === 0 || index >= layers.length - 2} onClick={() => moveLayer(layer.id, 1)}>↓</button>
-                      <button type="button" className="delete-layer" aria-label={`Delete ${layer.name}`} title="Delete layer" disabled={layer.id === 1 || layer.id === 2} onClick={() => deleteLayer(layer.id)}>
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                          <path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7" />
-                        </svg>
-                      </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+            {toBlocks(layers).map((block, blockIndex, blocks) => {
+              const rows = block.layers.map((layer, position) => layerRow(layer, block, blockIndex, position, blocks.length));
+              if (block.group === null) return rows;
+              return (
+                <React.Fragment key={`group-${block.group}`}>
+                  <tr className="group-head">
+                    <td colSpan={visibleFields.length + 2}>
+                      <div className="group-bar">
+                        <label>
+                          Repeat ×{' '}
+                          <input type="number" min="1" max="1000" step="1" aria-label="Number of repeats" value={repeats[block.group]} onChange={event => setRepeats(current => ({ ...current, [block.group]: event.target.value }))} />
+                        </label>
+                        <button type="button" onClick={() => addLayerToGroup(block.group)}>Add layer</button>
+                        <button type="button" onClick={() => ungroup(block.group)}>Ungroup</button>
+                      </div>
+                    </td>
+                    <td>
+                        <div className="layer-actions">
+                          <button type="button" aria-label="Move group up" title="Move group up" disabled={blockIndex <= 1} onClick={() => setLayers(current => moveGroup(current, block.group, -1))}>↑</button>
+                          <button type="button" aria-label="Move group down" title="Move group down" disabled={blockIndex >= blocks.length - 2} onClick={() => setLayers(current => moveGroup(current, block.group, 1))}>↓</button>
+                          <button type="button" className="delete-layer" aria-label="Delete group" title="Delete entire group" onClick={() => deleteGroup(block.group)}>{deleteIcon}</button>
+                        </div>
+                    </td>
+                  </tr>
+                  {rows}
+                </React.Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>
       <button type="button" className="add-layer" onClick={addLayer}>+ Add layer</button>
+      <button type="button" className="add-layer secondary" disabled={!canGroup(layers, selected)} onClick={groupSelected}>Repeat selected layers</button>
       </section>
       {mode === 'xray'
-        ? <Xray layers={layers} wavelength={wavelengths.xray} resolution={delQ} />
-        : <Neutron layers={layers} wavelength={wavelengths.neutron} spin={spin} resolution={delQ} />}
+        ? <Xray layers={layers} groups={groups} groupsKey={groupsKey} wavelength={wavelengths.xray} resolution={delQ} />
+        : <Neutron layers={layers} groups={groups} groupsKey={groupsKey} wavelength={wavelengths.neutron} spin={spin} resolution={delQ} />}
+      <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
     </main>
   );
 }

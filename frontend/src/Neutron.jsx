@@ -21,7 +21,7 @@ const format = value => typeof value === 'object'
   ? `${value.real.toPrecision(5)} ${value.imag < 0 ? '−' : '+'} ${Math.abs(value.imag).toPrecision(5)}i`
   : value.toPrecision(5);
 
-export default function Neutron({ layers, wavelength, spin, resolution }) {
+export default function Neutron({ layers, groups, groupsKey, wavelength, spin, resolution }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [calculating, setCalculating] = useState(false);
@@ -32,7 +32,7 @@ export default function Neutron({ layers, wavelength, spin, resolution }) {
     setResult(null);
     setError('');
     setCalculating(false);
-  }, [layers, wavelength, spin, resolution]);
+  }, [layers, groupsKey, wavelength, spin, resolution]);
 
   async function runCalculation() {
     const run = ++latest.current;
@@ -40,7 +40,7 @@ export default function Neutron({ layers, wavelength, spin, resolution }) {
     setError('');
     setResult(null);
     try {
-      const response = await calculateNeutron(layers, wavelength, spin, resolution);
+      const response = await calculateNeutron(layers, groups, wavelength, spin, resolution);
       const [reflectivity, profile] = await Promise.all([
         loadCsv(response.run_id, 'reflectivity', ['angle_deg', 'q', 'reflectivity_spin1', 'reflectivity_spin2',
           'reflectivity_spin1_smeared', 'reflectivity_spin2_smeared']),

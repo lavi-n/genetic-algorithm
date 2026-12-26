@@ -3,7 +3,7 @@ import math
 import cmath
 
 from calculations.common import (
-    angle_from_q, calculate_mass, parse_formula, q_from_angle, reflectivity_point,
+    angle_from_q, calculate_mass, expand_repeats, parse_formula, q_from_angle, reflectivity_point,
     _sum_element_property,
 )
 from constants.physicalConstants import avogadro_number, radius_of_electron, deg_to_rad
@@ -65,7 +65,8 @@ def calculate_xray_layers(layers: list[dict], wavelength_angstrom: float) -> lis
             results.append({
                 "id": layer["id"],
                 "name": layer["name"],
-                "repeat": layer["repeat"],
+                "group": layer.get("group"),
+                "repeat_count": layer.get("repeat_count", 1),
                 "thickness_m": thickness * 1e-10,
                 "roughness_m": roughness * 1e-10,
                 "density_kg_m3": density,
@@ -92,11 +93,9 @@ def calculate_reflectivity_phase_for_each_layer(layers: list[dict], wavelength_a
 
 def calculate_reflectance_at_one_angle(layers: list[dict], wavelength: float, angle_rad: float) -> dict:
     """Calculate reflectivity, and keep the intermediate values, at one grazing angle."""
-    calc_layers = calculate_xray_layers(layers, wavelength)
+    calc_layers = expand_repeats(calculate_xray_layers(layers, wavelength))
     if len(calc_layers) < 2:
         raise ValueError("At least two layers are required.")
-    if any(layer["repeat"] for layer in calc_layers):
-        raise ValueError("Repeat counts are not configured for X-ray plots yet.")
     if calc_layers[0]["delta"] != 0 or calc_layers[0]["beta"] != 0:
         raise ValueError("The first layer must have zero density for this X-ray model.")
 

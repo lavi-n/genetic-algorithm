@@ -23,6 +23,10 @@ LAYER = [
     ("Roughness (Å)", lambda row: row["roughness_m"] * 1e10),
     _field("Density (kg/m^3)", "density_kg_m3"), _field("Mass (g/mol)", "mass_g_mol"),
 ]
+REPEATS = [
+    ("Repeat group", lambda row: row["group"] if row["group"] is not None else ""),
+    ("Repeats", lambda row: row["repeat_count"]),
+]
 XRAY = {
     "reflectivity": ("Reflectivity", ANGLE + [
         _field("Reflectivity", "reflectivity"),
@@ -31,7 +35,7 @@ XRAY = {
         _field("f1", "f1"), _field("f2", "f2"),
         _field("Real SLD (1/m^2)", "sld_real_m2"),
         _field("Absorption SLD (1/m^2)", "sld_absorption_m2"),
-        _field("delta", "delta"), _field("beta", "beta")]),
+        _field("delta", "delta"), _field("beta", "beta")] + REPEATS),
     "sld_profile": ("SLD profile", [
         _field("Depth (Å)", "depth_angstrom"), _field("Real SLD (1/m^2)", "sld_real"),
         _field("Absorption SLD (1/m^2)", "sld_absorption")]),
@@ -55,7 +59,7 @@ def neutron_tables(spin: int) -> dict:
             _field("Imaginary SLD (1/Å^2)", "neutron_sld_imaginary"),
             _field("Magnetic SLD (1/Å^2)", "magnetic_sld"),
             ("Effective SLD real (1/Å^2)", lambda row: row["effective_sld"].real),
-            ("Effective SLD imaginary (1/Å^2)", lambda row: row["effective_sld"].imag)]),
+            ("Effective SLD imaginary (1/Å^2)", lambda row: row["effective_sld"].imag)] + REPEATS),
         "sld_profile": ("SLD profile", [
             _field("Depth (Å)", "depth_angstrom"),
             _field("Real SLD spin 1 (1/Å^2)", "spin1"),

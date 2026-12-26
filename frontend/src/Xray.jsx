@@ -4,7 +4,7 @@ import PlotSet from './PlotSet.jsx';
 import CsvDownload from './CsvDownload.jsx';
 import Temp from './temp.jsx';
 
-export default function Xray({ layers, wavelength, resolution }) {
+export default function Xray({ layers, groups, groupsKey, wavelength, resolution }) {
   const [results, setResults] = useState(null);
   const [plot, setPlot] = useState(null);
   const [sld, setSld] = useState(null);
@@ -17,7 +17,7 @@ export default function Xray({ layers, wavelength, resolution }) {
     setPlot(null);
     setRawResult(null);
     setError('');
-  }, [layers, wavelength, resolution]);
+  }, [layers, groupsKey, wavelength, resolution]);
 
   async function runCalculation() {
     setCalculating(true);
@@ -26,7 +26,7 @@ export default function Xray({ layers, wavelength, resolution }) {
     setPlot(null);
     setRawResult(null);
     try {
-      const result = await calculateXray(layers, wavelength, resolution);
+      const result = await calculateXray(layers, groups, wavelength, resolution);
       const [reflectivity, profile] = await Promise.all([
         loadCsv(result.run_id, 'reflectivity', ['angle_deg', 'q', 'reflectivity', 'reflectivity_smeared']),
         loadCsv(result.run_id, 'sld_profile', ['depth_angstrom', 'sld_real', 'sld_absorption']),

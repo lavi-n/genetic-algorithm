@@ -25,6 +25,7 @@ export function getHealth() {
 
 export function prepareLayers(layers) {
   const numericFields = ['thickness', 'density', 'roughness', 'magneticMoment'];
+  if (layers.some(layer => !layer.name.trim())) throw new Error('Enter a chemical formula for every layer.');
   return layers.map(layer => {
     const result = { ...layer };
     for (const field of numericFields) {
@@ -41,21 +42,31 @@ export function prepareLayers(layers) {
   });
 }
 
-export function calculateXray(layers, wavelength, resolution) {
-  const payload = prepareLayers(layers);
-  return request('/xray/calculate', {
-    method: 'POST',
-    body: JSON.stringify({ layers: payload, wavelength_angstrom: Number(wavelength), resolution: Number(resolution) }),
+function prepareGroups(groups) {
+  return groups.map(group => {
+    const repeats = Number(group.repeats);
+    if (!Number.isInteger(repeats) || repeats < 1 || repeats > 1000) {
+      throw new Error('Repeat count must be a whole number from 1 to 1000.');
+    }
+    return { id: group.id, repeats };
   });
 }
 
-export function calculateNeutron(layers, wavelength, spin, resolution) {
+export function calculateXray(layers, groups, wavelength, resolution) {
+  const payload = prepareLayers(layers);
+  return request('/xray/calculate', {
+    method: 'POST',
+    body: JSON.stringify({ layers: payload, groups: prepareGroups(groups), wavelength_angstrom: Number(wavelength), resolution: Number(resolution) }),
+  });
+}
+
+export function calculateNeutron(layers, groups, wavelength, spin, resolution) {
   if (!Number.isInteger(Number(spin)) || ![1, 2].includes(Number(spin))) {
     throw new Error('Spin must be a whole number: 1 (up) or 2 (down).');
   }
   return request('/neutron/calculate', {
     method: 'POST',
-    body: JSON.stringify({ layers: prepareLayers(layers), wavelength_angstrom: Number(wavelength), spin: Number(spin), resolution: Number(resolution) }),
+    body: JSON.stringify({ layers: prepareLayers(layers), groups: prepareGroups(groups), wavelength_angstrom: Number(wavelength), spin: Number(spin), resolution: Number(resolution) }),
   });
 }
 
