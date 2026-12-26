@@ -24,7 +24,7 @@ export default function ReflectivityPlot({ title: heading, points, series, scale
   const toX = point => useQ ? point.q : point.angle_deg;
   const minX = toX(points[0]);
   const maxX = toX(points[points.length - 1]);
-  const xLabel = useQ ? 'q (Å⁻¹)' : 'Grazing angle (°)';
+  const xLabel = useQ ? 'Q (Å⁻¹)' : 'Grazing angle (°)';
   const title = `${heading} versus ${useQ ? 'q' : 'grazing angle'}`;
   const values = points.flatMap(p => series.map(s => p[s.key])).filter(Number.isFinite);
   const positive = values.filter(v => v > 0);
@@ -62,7 +62,7 @@ export default function ReflectivityPlot({ title: heading, points, series, scale
     <section>
       <h2>{heading}</h2>
       <div className="plot-controls">
-        <Toggle label="Reflectivity x axis: plot against q" off="X axis: angle" on="q" checked={useQ} onChange={checked => setAxis(checked ? 'q' : 'angle')} />
+        <Toggle label="Reflectivity x axis: plot against Q" off="X axis: angle" on="Q" checked={useQ} onChange={checked => setAxis(checked ? 'q' : 'angle')} />
         {series.length > 1 && series.map(item => (
           <span key={item.key} className="legend">
             <svg width="28" height="8" aria-hidden="true"><line x1="0" x2="28" y1="4" y2="4" stroke={item.color} strokeWidth="3" strokeDasharray={item.dash} /></svg>
