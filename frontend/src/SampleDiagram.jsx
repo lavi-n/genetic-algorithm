@@ -1,17 +1,32 @@
 import React from 'react';
 import { toBlocks } from './stack.js';
 
-const fills = ['#9db8d9', '#8fc4bb', '#c3b1dc', '#e3c58f', '#dcaeae'];
+// Hue and saturation of each colour: blue, teal, purple, sand, rose.
+const colours = [[214, 45], [170, 32], [263, 40], [39, 58], [0, 42]];
+
+// One colour per block. The layers of a repeat group are shades of it, darkest at the top.
+function layerFills(layers) {
+  const fills = {};
+  toBlocks(layers.slice(1, -1)).forEach((block, blockIndex) => {
+    const [hue, saturation] = colours[blockIndex % colours.length];
+    block.layers.forEach((layer, i) => {
+      const lightness = block.group === null ? 73 : 58 + (28 * i) / Math.max(1, block.layers.length - 1);
+      fills[layer.id] = `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+    });
+  });
+  return fills;
+}
 
 // Cross-section of the stack, top layer first. Heights are indicative, not to scale.
 export default function SampleDiagram({ layers, repeats, mode }) {
+  const fills = layerFills(layers);
   let y = 70;
   const bands = layers.map((layer, i) => {
     const air = i === 0;
     const substrate = i === layers.length - 1;
     const thickness = Number(layer.thickness) || 0;
     const height = air ? 0 : substrate ? 56 : Math.min(72, 26 + Math.sqrt(Math.max(0, thickness)) * 2);
-    const band = { layer, y, height, substrate, fill: substrate ? 'url(#hatch)' : fills[(i - 1) % fills.length] };
+    const band = { layer, y, height, substrate, fill: substrate ? 'url(#hatch)' : fills[layer.id] };
     y += height;
     return band;
   });

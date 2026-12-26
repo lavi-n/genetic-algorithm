@@ -209,8 +209,8 @@ export default function HomePage() {
                           Repeat ×{' '}
                           <input type="number" min="1" max="1000" step="1" aria-label="Number of repeats" value={repeats[block.group]} onChange={event => setRepeats(current => ({ ...current, [block.group]: event.target.value }))} />
                         </label>
-                        <button type="button" onClick={() => addLayerToGroup(block.group)}>Add layer</button>
-                        <button type="button" onClick={() => ungroup(block.group)}>Ungroup</button>
+                        <button type="button" className="pill" onClick={() => addLayerToGroup(block.group)}><span aria-hidden="true">+</span>Add layer</button>
+                        <button type="button" className="pill quiet" onClick={() => ungroup(block.group)}><span aria-hidden="true">×</span>Ungroup</button>
                       </div>
                     </td>
                     <td>
