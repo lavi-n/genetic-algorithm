@@ -175,7 +175,7 @@ export default function HomePage() {
           )}
           
           <label>
-            Instrument Resolution Δq (Å⁻¹){' '}
+            Instrument Resolution Δq/q{' '}
             <input type="number" min="0" max="1" step="any" placeholder="0.0" value={delQ} onChange={event => setdelQ(event.target.value)} />
           </label>
         

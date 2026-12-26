@@ -128,6 +128,7 @@ def apply_neutron_resolution(layers: list[dict], wavelength: float, spin: int,
 
     q and del_q are in 1/angstrom, wavelength is in angstrom.
     """
+    del_q = del_q * q #the input is delq/q, so changing it to del q here
     if del_q <= 0:
         return calculate_reflectance_at_one_angle(
             layers, wavelength, spin, angle_from_q(q, wavelength)).real
