@@ -24,7 +24,9 @@ LAYER = [
     _field("Density (kg/m^3)", "density_kg_m3"), _field("Mass (g/mol)", "mass_g_mol"),
 ]
 XRAY = {
-    "reflectivity": ("Reflectivity", ANGLE + [_field("Reflectivity", "reflectivity")]),
+    "reflectivity": ("Reflectivity", ANGLE + [
+        _field("Reflectivity", "reflectivity"),
+        _field("Reflectivity smeared", "reflectivity_smeared")]),
     "layers": ("Layer properties", LAYER + [
         _field("f1", "f1"), _field("f2", "f2"),
         _field("Real SLD (1/m^2)", "sld_real_m2"),
@@ -40,7 +42,9 @@ def neutron_tables(spin: int) -> dict:
     return {
         "reflectivity": ("Reflectivity", ANGLE + [
             _field("Reflectivity spin 1 (up)", "reflectivity_spin1"),
-            _field("Reflectivity spin 2 (down)", "reflectivity_spin2")]),
+            _field("Reflectivity spin 2 (down)", "reflectivity_spin2"),
+            _field("Reflectivity spin 1 (up) smeared", "reflectivity_spin1_smeared"),
+            _field("Reflectivity spin 2 (down) smeared", "reflectivity_spin2_smeared")]),
         "layers": ("Layer properties", LAYER + [
             ("Spin", lambda row: spin),
             _field("nf1 (m)", "nf1"), _field("nf2 (m)", "nf2"),

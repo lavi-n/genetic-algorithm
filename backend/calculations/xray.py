@@ -225,8 +225,9 @@ def xray_reflectivity_data(layers: list[dict], wavelength: float, rows: list[dic
     """rows are the unsmeared results from calculate_reflectivity_at_all_angles."""
     data = []
     for row in rows:
-        value = row["reflectivity"]
+        sharp = smeared = row["reflectivity"]
         if del_q > 0:
-            value = apply_xray_resolution(layers, wavelength, row["q"], del_q)
-        data.append({**reflectivity_point(row["q"], wavelength), "reflectivity": value})
+            smeared = apply_xray_resolution(layers, wavelength, row["q"], del_q)
+        data.append({**reflectivity_point(row["q"], wavelength),
+                     "reflectivity": sharp, "reflectivity_smeared": smeared})
     return data

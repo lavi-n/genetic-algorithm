@@ -25,7 +25,7 @@ LAYERS = [
 ]
 XRAY_WAVELENGTH = 1.54     # angstrom
 NEUTRON_WAVELENGTH = 2.9   # angstrom
-DEL_Q = 0.0                # 1/angstrom
+DEL_Q = 0.05                # 1/angstrom
 ONE_ANGLE_DEG = None       # e.g. 0.3 to calculate only that angle
 OUTPUT = Path(__file__).with_name("debug_output.dat")
 # ------------------------------------------

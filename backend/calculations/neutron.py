@@ -150,12 +150,14 @@ def neutron_reflectivity_data(layers: list[dict], wavelength: float, rows: list[
     """Each row is [q, [spin 1 reflectivity], [spin 2 reflectivity]], unsmeared."""
     data = []
     for q, (spin1,), (spin2,) in rows:
-        values = [spin1.real, spin2.real]
+        values = smeared = [spin1.real, spin2.real]
         if del_q > 0:
-            values = [apply_neutron_resolution(layers, wavelength, spin, q, del_q)
-                      for spin in (1, 2)]
+            smeared = [apply_neutron_resolution(layers, wavelength, spin, q, del_q)
+                       for spin in (1, 2)]
         data.append({**reflectivity_point(q, wavelength),
-                     "reflectivity_spin1": values[0], "reflectivity_spin2": values[1]})
+                     "reflectivity_spin1": values[0], "reflectivity_spin2": values[1],
+                     "reflectivity_spin1_smeared": smeared[0],
+                     "reflectivity_spin2_smeared": smeared[1]})
     return data
 
 

@@ -28,7 +28,7 @@ export default function Xray({ layers, wavelength, resolution }) {
     try {
       const result = await calculateXray(layers, wavelength, resolution);
       const [reflectivity, profile] = await Promise.all([
-        loadCsv(result.run_id, 'reflectivity', ['angle_deg', 'q', 'reflectivity']),
+        loadCsv(result.run_id, 'reflectivity', ['angle_deg', 'q', 'reflectivity', 'reflectivity_smeared']),
         loadCsv(result.run_id, 'sld_profile', ['depth_angstrom', 'sld_real', 'sld_absorption']),
       ]);
       setResults(result.layers);
@@ -53,7 +53,12 @@ export default function Xray({ layers, wavelength, resolution }) {
           reflectivity={{
             title: 'X-ray reflectivity',
             points: plot,
-            series: [{ key: 'reflectivity', name: 'X-ray', color: '#2459a6' }],
+            series: [
+              { key: 'reflectivity', name: 'X-ray', color: '#2459a6' },
+              ...(Number(resolution) > 0
+                ? [{ key: 'reflectivity_smeared', name: 'X-ray, smeared', color: '#e07b00', dash: '7 5' }]
+                : []),
+            ],
           }}
           below={[
             { title: 'Real SLD', unit: 'm⁻²', points: sld, series: [{ key: 'sld_real', color: '#2459a6' }] },

@@ -1,0 +1,15 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Debug xray.py",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "calculations.xray",
+            "cwd": "C:\\Users\\Lavi\\Downloads\\genetic-algorithm\\backend",
+            "env": {
+                "PYTHONPATH": "C:\\Users\\Lavi\\Downloads\\genetic-algorithm\\backend"
+            }
+        }
+    ]
+}
