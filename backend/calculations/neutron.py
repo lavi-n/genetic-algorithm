@@ -2,6 +2,8 @@
 import math
 import cmath
 
+import numpy as np
+
 from calculations.common import (
     angle_from_q, calculate_mass, calculate_sld_profile, expand_repeats, parse_formula, q_from_angle,
     reflectivity_point, _sum_element_property,
@@ -145,6 +147,41 @@ def apply_neutron_resolution(layers: list[dict], wavelength: float, spin: int,
         r_normal += factor
 
     return r_final / r_normal
+
+
+# --- NumPy versions for fitting: all q values at once ---
+
+def reflectivity_array(layers: list[dict], wavelength: float, spin: int, q):
+    """Reflectivity of one spin state for an array of q (1/angstrom), any shape."""
+    stack = expand_repeats(calculate_neutron_layers(layers, wavelength, spin))
+    wl = stack[0]["wavelength_m"]
+    angle = np.arcsin(np.asarray(q) * wavelength / (4 * np.pi))
+    qz = 4 * np.pi * np.sin(angle) / wl
+    dkz2 = qz * qz / 4
+    kz = [np.sqrt(dkz2 - 4 * np.pi * layer["effective_sld"] * 1e20) for layer in stack]
+
+    r = np.zeros(angle.shape, dtype=complex)
+    for i in range(len(stack) - 2, -1, -1):
+        upper, lower = kz[i], kz[i + 1]
+        below = stack[i + 1]
+        interface = (upper - lower) / (upper + lower) * np.exp(-2 * below["roughness_m"]**2 * upper * lower)
+        phase = np.exp(2j * below["thickness_m"] * lower)
+        r = (interface + r * phase) / (1 + interface * r * phase)
+
+    result = np.abs(r)**2
+    if not np.all(np.isfinite(result)):
+        raise ValueError("Non-finite reflectivity.")
+    return result
+
+
+def smeared_reflectivity_array(layers: list[dict], wavelength: float, spin: int, q, ratio):
+    """Gaussian resolution average; ratio is dq/q (a number or one per q)."""
+    q = np.asarray(q, dtype=float)
+    dq = np.broadcast_to(ratio, q.shape) * q
+    k = np.arange(-5, 6)
+    weights = np.exp(-4 * np.log(2) * (k / 5)**2)
+    values = reflectivity_array(layers, wavelength, spin, q[:, None] + dq[:, None] * k / 5)
+    return values @ weights / weights.sum()
 
 
 def neutron_reflectivity_data(layers: list[dict], wavelength: float, rows: list[list],

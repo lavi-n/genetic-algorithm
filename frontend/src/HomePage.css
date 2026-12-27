@@ -102,6 +102,7 @@ fieldset.panel legend { font-weight: 600; background: white; border: 1px solid v
 .segmented span { display: block; padding: 0.4rem 1.4rem; cursor: pointer; color: var(--accent); }
 .segmented input:checked + span { background: var(--accent); color: white; }
 .segmented input:focus-visible + span { outline: 3px solid #d98e04; outline-offset: -3px; }
+.beam-inputs input.file-input { width: auto; }
 .beam-inputs input { font: inherit; padding: 0.3rem 0.5rem; width: 7rem; border: 1px solid #aab5c4; border-radius: 3px; }
 .layer-table th { background: white; border-bottom: 2px solid var(--ink); font-weight: 600; }
 .layer-table tbody tr:hover { background: #f4f7fb; }
@@ -147,3 +148,21 @@ section .add-layer + .add-layer { margin-top: 0.5rem; }
 .confirm button:hover { background: #f3f5f7; }
 .confirm button.danger { border-color: #b42318; background: #b42318; color: white; }
 .confirm button.danger:hover { background: #8f1c13; }
+
+/* Pages, form fields and fitting */
+.tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
+.layer-page a { display: inline-block; padding: 0.4rem 1rem; border: 1px solid #c5d3ea; border-radius: 999px; background: white; color: var(--accent); font-weight: 600; line-height: 1.4; text-decoration: none; }
+.layer-page a:hover { border-color: var(--accent); background: #eef3fa; }
+.layer-page a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: white; }
+.layer-table input.name-input { min-width: 12rem; }
+.field-row { display: flex; flex-wrap: wrap; gap: 1.25rem; margin-top: 1rem; }
+.field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; }
+.field input { font: inherit; width: 12rem; padding: 0.35rem 0.5rem; border: 1px solid #aab5c4; border-radius: 3px; }
+.field small { color: var(--muted); }
+.range { display: flex; align-items: center; gap: 0.35rem; }
+.layer-table .range input[type="number"] { width: 6.5rem; min-width: 0; padding: 0.3rem 0.4rem; }
+.range label { display: inline-flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
+.progress progress { width: 100%; height: 1rem; accent-color: var(--accent); }
+.progress p { margin: 0.75rem 0 0.25rem; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
+.stroke { width: 24px; height: 3px; background: #e07b00; }

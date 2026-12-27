@@ -14,6 +14,3 @@ def read_experimental_data(filename):
         result = [row[:4] for row in result]
 
     return result
-
-result = read_experimental_data("file.dat")
-print(result)

@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import './HomePage.css';
 import Xray from './Xray.jsx';
 import Neutron from './Neutron.jsx';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import SampleDiagram from './SampleDiagram.jsx';
+import DataFitting from './DataFitting.jsx';
 import { canGroup, dissolveSmallGroups, moveGroup, moveLayer, toBlocks } from './stack.js';
 
 function makeLayer(id) {
@@ -29,6 +30,12 @@ export default function HomePage() {
   const [repeats, setRepeats] = useState({}); // group id -> number of repeats, as typed
   const [selected, setSelected] = useState([]); // layer ids ticked for grouping
   const [confirmRequest, setConfirmRequest] = useState(null);
+  const [page, setPage] = useState(() => (window.location.hash === '#fit' ? 'fit' : 'sample'));
+  useEffect(() => {
+    const read = () => setPage(window.location.hash === '#fit' ? 'fit' : 'sample');
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, []);
   const groups = toBlocks(layers)
     .filter(block => block.group !== null)
     .map(block => ({ id: block.group, repeats: repeats[block.group] }));
@@ -123,9 +130,9 @@ export default function HomePage() {
         <td className="tick">
           {!fixed && !grouped && <input type="checkbox" aria-label={`Select layer ${layer.id} to repeat`} checked={selected.includes(layer.id)} onChange={event => toggleSelected(layer.id, event.target.checked)} />}
         </td>
-        <td><input type="text" className="name-input" placeholder="Enter chemical formula for the layer here" aria-label={`Name of layer ${layer.id}`} value={layer.name} disabled={air} onChange={event => updateLayer(layer.id, 'name', event.target.value)} /></td>
+        <td><input type="text" className="name-input" placeholder="Formula, e.g. SiO2" aria-label={`Name of layer ${layer.id}`} value={layer.name} disabled={air} onChange={event => updateLayer(layer.id, 'name', event.target.value)} /></td>
         {visibleFields.map(([key, label]) => (
-          <td key={key}><input type="number" step="any" aria-label={`${label} of layer ${layer.id}`} value={layer[key]} disabled={(air && ['thickness', 'density', 'roughness', 'magneticMoment'].includes(key)) || (layer.id === 2 && key === 'thickness')} onChange={event => updateLayer(layer.id, key, event.target.value)} /></td>
+          <td key={key}><input type="number" step="any" aria-label={`${label} of layer ${layer.id}`} value={layer[key]} onFocus={event => event.target.select()} disabled={(air && ['thickness', 'density', 'roughness', 'magneticMoment'].includes(key)) || (layer.id === 2 && key === 'thickness')} onChange={event => updateLayer(layer.id, key, event.target.value)} /></td>
         ))}
         <td>
           <div className="layer-actions">
@@ -144,6 +151,12 @@ export default function HomePage() {
         <h1>Reflectivity</h1>
         <p>Model X-ray and polarised neutron reflection from a layered film.</p>
       </header>
+      <nav className="tabs" aria-label="Pages">
+        <a href="#sample" aria-current={page === 'sample' ? 'page' : undefined}>Sample and simulation</a>
+        <a href="#fit" aria-current={page === 'fit' ? 'page' : undefined}>Fit data</a>
+      </nav>
+      {/* Both pages stay mounted so inputs, results and a running fit survive switching. */}
+      <div hidden={page !== 'sample'}>
       <div className="setup">
       <fieldset className="panel">
         <legend>Beam</legend>
@@ -155,9 +168,9 @@ export default function HomePage() {
             </label>
           ))}
         </div>
-        <p className="beam-inputs">
-          <label>
-            Wavelength (Å){' '}
+        <div className="field-row">
+          <label className="field">
+            Wavelength (Å)
             <input
               type="number"
               min="0"
@@ -168,18 +181,18 @@ export default function HomePage() {
 
           </label>
           {mode === 'neutron' && (
-            <label>
-              Spin (1 = up, 2 = down){' '}
+            <label className="field">
+              Spin (1 = up, 2 = down)
               <input type="number" min="1" max="2" step="1" value={spin} onChange={event => setSpin(event.target.value)} />
             </label>
           )}
           
-          <label>
-            Instrument Resolution (ΔQ/Q){' '}
+          <label className="field">
+            Instrument Resolution (ΔQ/Q)
             <input type="number" min="0" max="1" step="any" placeholder="0.0" value={delQ} onChange={event => setdelQ(event.target.value)} />
           </label>
         
-        </p>
+        </div>
       </fieldset>
       <SampleDiagram layers={layers} repeats={repeats} mode={mode} />
       </div>
@@ -234,6 +247,11 @@ export default function HomePage() {
       {mode === 'xray'
         ? <Xray layers={layers} groups={groups} groupsKey={groupsKey} wavelength={wavelengths.xray} resolution={delQ} />
         : <Neutron layers={layers} groups={groups} groupsKey={groupsKey} wavelength={wavelengths.neutron} spin={spin} resolution={delQ} />}
+      </div>
+      <div hidden={page !== 'fit'}>
+        <p className="hint">Fitting the {mode === 'xray' ? 'X-ray' : 'neutron'} model at {wavelengths[mode]} Å, starting from your {layers.length} layers. <a href="#sample">Edit the sample or beam</a></p>
+        <DataFitting layers={layers} groups={groups} mode={mode} wavelength={wavelengths[mode]} spin={spin} />
+      </div>
       <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
     </main>
   );

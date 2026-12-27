@@ -2,6 +2,8 @@
 import math
 import cmath
 
+import numpy as np
+
 from calculations.common import (
     angle_from_q, calculate_mass, expand_repeats, parse_formula, q_from_angle, reflectivity_point,
     _sum_element_property,
@@ -218,6 +220,49 @@ def apply_xray_resolution(layers: list[dict], wavelength: float, q: float,
         r_normal += factor
 
     return r_final / r_normal
+
+
+# --- NumPy versions for fitting: all q values at once ---
+
+def reflectivity_array(layers, wavelength, q):
+    """Reflectivity for an array of q (1/angstrom), any shape."""
+    stack = expand_repeats(calculate_xray_layers(layers, wavelength))
+    if len(stack) < 2:
+        raise ValueError("At least two layers are required.")
+    if stack[0]["delta"] != 0 or stack[0]["beta"] != 0:
+        raise ValueError("The first layer must have zero density for this X-ray model.")
+
+    k0 = 2 * np.pi / (wavelength * 1e-10)
+    angle = np.arcsin(np.asarray(q) * wavelength / (4 * np.pi))
+    kz = []
+    for layer in stack:
+        root = np.sqrt(angle**2 - 2 * complex(layer["delta"], layer["beta"]))
+        kz.append(np.where(root.imag > 0, -root, root))
+
+    r = np.zeros(angle.shape, dtype=complex)
+    for i in range(len(stack) - 2, -1, -1):
+        below = stack[i + 1]
+        total = kz[i] + kz[i + 1]
+        interface = np.divide(kz[i] - kz[i + 1], total,
+                              out=np.zeros_like(total), where=total != 0)
+        interface *= np.exp(-2 * k0**2 * kz[i] * kz[i + 1] * below["roughness_m"]**2)
+        phase = np.exp(-2j * k0 * kz[i + 1] * below["thickness_m"])
+        r = (interface + r * phase) / (1 + interface * r * phase)
+
+    result = np.abs(r)**2
+    if not np.all(np.isfinite(result)):
+        raise ValueError("Non-finite reflectivity.")
+    return result
+
+
+def smeared_reflectivity_array(layers, wavelength, q, ratio):
+    """Gaussian resolution average; ratio is dq/q (a number or one per q)."""
+    q = np.asarray(q, dtype=float)
+    dq = np.broadcast_to(ratio, q.shape) * q
+    k = np.arange(-5, 6)
+    weights = np.exp(-4 * np.log(2) * (k / 5)**2)
+    values = reflectivity_array(layers, wavelength, q[:, None] + dq[:, None] * k / 5)
+    return values @ weights / weights.sum()
 
 
 def xray_reflectivity_data(layers: list[dict], wavelength: float, rows: list[dict],

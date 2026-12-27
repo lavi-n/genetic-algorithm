@@ -82,3 +82,31 @@ export async function loadCsv(runId, name, keys) {
     return Object.fromEntries(keys.map((key, i) => [key, Number(cells[i])]));
   });
 }
+
+// The reply is one JSON object per line: progress updates, then the result.
+export async function runFit(onProgress, signal) {
+  const response = await fetch('/api/fit/run', { method: 'POST', signal });
+  if (!response.ok) {
+    const body = await response.json().catch(() => null);
+    throw new Error(body?.detail ?? `Fit failed (${response.status}).`);
+  }
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = '';
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) throw new Error('The fit stopped before finishing. Check the backend.');
+    buffer += value;
+    const lines = buffer.split('\n');
+    buffer = lines.pop();
+    for (const line of lines) {
+      const event = JSON.parse(line);
+      if (event.type === 'error') throw new Error(event.detail);
+      if (event.type === 'result') return event;
+      onProgress(event);
+    }
+  }
+}
+
+export function saveFitInput(input) {
+  return request('/fit/input', { method: 'POST', body: JSON.stringify(input) });
+}
