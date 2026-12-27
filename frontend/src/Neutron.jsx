@@ -66,13 +66,13 @@ export default function Neutron({ layers, groups, groupsKey, wavelength, spin, r
             reflectivity={{
               title: 'Neutron reflectivity',
               points: result.plot,
-              series: [
+              // with a resolution set, only the smeared curves are drawn
+              series: Number(resolution) > 0 ? [
+                { key: 'reflectivity_spin1_smeared', name: 'Spin 1 (up), smeared', color: '#c62828' },
+                { key: 'reflectivity_spin2_smeared', name: 'Spin 2 (down), smeared', color: '#1d5fc4', dash: '7 5' },
+              ] : [
                 { key: 'reflectivity_spin1', name: 'Spin 1 (up)', color: '#c62828' },
                 { key: 'reflectivity_spin2', name: 'Spin 2 (down)', color: '#1d5fc4' },
-                ...(Number(resolution) > 0 ? [
-                  { key: 'reflectivity_spin1_smeared', name: 'Spin 1, smeared', color: '#e07b00', dash: '7 5' },
-                  { key: 'reflectivity_spin2_smeared', name: 'Spin 2, smeared', color: '#2e7d32', dash: '7 5' },
-                ] : []),
               ],
             }}
             below={[

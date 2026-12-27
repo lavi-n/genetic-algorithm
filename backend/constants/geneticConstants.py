@@ -7,4 +7,5 @@ FIT_PARAMETERS = {
     "neutron": ["thickness", "density", "roughness", "magneticMoment"],
 }
 
-CONVERGENCE_GENERATIONS = 50
+RANDOM_SEED = 500000
+CURRENT_CURVE_SECONDS = 0.1  # how often the current-generation curve is sent

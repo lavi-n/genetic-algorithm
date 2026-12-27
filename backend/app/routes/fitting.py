@@ -1,7 +1,10 @@
 import io
 import json
 import math
+import threading
+import time
 import warnings
+from itertools import groupby
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
@@ -12,9 +15,10 @@ from calculations.experimental_file_reader import read_experimental_data
 from calculations.genetic.fit_input import FitInput, get_fit_input, set_fit_input
 from calculations.genetic.fitness import apply_values, simulate
 from calculations.genetic.genetic_algorithm import iterate_genetic_algorithm
-from constants.geneticConstants import CONVERGENCE_GENERATIONS, FIT_PARAMETERS
+from constants.geneticConstants import CURRENT_CURVE_SECONDS, FIT_PARAMETERS
 
 router = APIRouter()
+_paused = threading.Event()  # one fit at a time, like the saved fit input
 
 
 def _read_data(content: str) -> list[list[float | None]]:
@@ -32,15 +36,14 @@ def _read_data(content: str) -> list[list[float | None]]:
     return data
 
 
-def _check_limits(request: FitRequest):
+def _check_limits(request: FitRequest, layers: list[dict]):
     names = FIT_PARAMETERS[request.fit_type]
-    if len(request.limits) != len(request.layers) - 1:
+    if len(request.limits) != len(layers) - 1:
         raise HTTPException(status_code=422, detail="Give limits for every layer below air.")
-    for layer, limits in zip(request.layers[1:], request.limits):
+    for layer, limits in zip(layers[1:], request.limits):
         for name in names:
-            low, high = limits.get(name, (-1, -1))
-            if not 0 <= low <= high:
-                raise HTTPException(status_code=422, detail=f"{layer.name}: {name} needs 0 <= min <= max.")
+            if name not in limits:
+                raise HTTPException(status_code=422, detail=f"{layer['name']}: missing limits for {name}.")
     if request.fit_type == "neutron" and request.spin is None:
         raise HTTPException(status_code=422, detail="A neutron fit needs spin 1 or 2.")
 
@@ -48,26 +51,80 @@ def _check_limits(request: FitRequest):
 @router.post("/fit/input")
 def save_fit_input(request: FitRequest):
     data = _read_data(request.content)
+    # column 4 is delta q; without it, use delta q / q from the resolution box
+    for row in data:
+        if row[3] is None:
+            row[3] = request.resolution * row[0]
     validate_layers(request)
-    _check_limits(request)
-    settings = request.model_dump(exclude={"content", "layers", "groups"})
-    set_fit_input(FitInput(data=data, layers=calculation_layers(request), **settings))
+    settings = request.model_dump(exclude={"content", "layers", "groups", "repeat_mode", "limits", "resolution"})
+    layers = calculation_layers(request)
+    if request.repeat_mode == "independent":
+        layers = _expand_repeats(layers)
+    _check_limits(request, layers)
+    set_fit_input(FitInput(data=data, layers=layers, limits=request.limits, **settings))
     return {"filename": request.filename, "points": len(data)}
+
+
+def _curve(fit, values):
+    layers = apply_values(fit.layers, values, FIT_PARAMETERS[fit.fit_type])
+    curve = [{"q": row[0], "measured": row[1], "fitted": value}
+             for row, value in zip(fit.data, simulate(layers, fit.data, fit))]
+    return layers, curve
+
+
+def _expand_repeats(layers):
+    """Writes out every copy of each repeat group so each one gets its own genes."""
+    new_layers = [layers[0]]
+    for group, members in groupby(layers[1:], key=lambda layer: layer["group"]):
+        block = list(members)
+        for copy in range(1, block[0]["repeat_count"] + 1):
+            for layer in block:
+                new_layers.append({**layer, "id": len(new_layers) + 1, "group": None, "repeat_count": 1,
+                                   "copy": copy if group is not None else None})
+    return new_layers
 
 
 def _fit_events(fit):
     """One JSON object per line: progress for each generation, then the result."""
     try:
+        last_sent = 0.0
         for step in iterate_genetic_algorithm(fit):
+            # The next generation is only computed once this loop moves on.
+            # Sending a line while paused lets the server notice if the user pressed Stop.
+            while _paused.is_set():
+                yield json.dumps({"type": "paused"}) + "\n"
+                time.sleep(0.3)
             if "values" not in step:
-                yield json.dumps({"type": "progress", "patience": CONVERGENCE_GENERATIONS, **step}) + "\n"
-        layers = apply_values(fit.layers, step["values"], FIT_PARAMETERS[fit.fit_type])
-        curve = [{"q": row[0], "measured": row[1], "fitted": value}
-                 for row, value in zip(fit.data, simulate(layers, fit.data, fit))]
+                best_values = step.pop("best_values")
+                current_values = step.pop("current_values")
+                step["current_layers"] = apply_values(
+                    fit.layers, current_values, FIT_PARAMETERS[fit.fit_type])[1:]
+                if time.monotonic() - last_sent >= CURRENT_CURVE_SECONDS:
+                    last_sent = time.monotonic()
+                    current_curve = _curve(fit, current_values)[1]
+                    step["current"] = [row["fitted"] for row in current_curve]
+                if step["unchanged"] == 0:  # first step, or a better fit was found
+                    best_layers, step["curve"] = _curve(fit, best_values)
+                    step["best_layers"] = best_layers[1:]
+                yield json.dumps({"type": "progress", **step},
+                                 allow_nan=False) + "\n"
+        layers, curve = _curve(fit, step["values"])
         yield json.dumps({"type": "result", "fitness": step["fitness"], "generations": step["generations"],
                           "layers": layers[1:], "curve": curve}, allow_nan=False) + "\n"
     except (ValueError, KeyError, ArithmeticError) as error:
         yield json.dumps({"type": "error", "detail": str(error)}) + "\n"
+
+
+@router.post("/fit/pause")
+def pause_fit():
+    _paused.set()
+    return {"paused": True}
+
+
+@router.post("/fit/resume")
+def resume_fit():
+    _paused.clear()
+    return {"paused": False}
 
 
 @router.post("/fit/run")
@@ -76,4 +133,5 @@ def run_fit():
         fit = get_fit_input()
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+    _paused.clear()  # a new fit never starts paused
     return StreamingResponse(_fit_events(fit), media_type="application/x-ndjson")

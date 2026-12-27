@@ -1,5 +1,5 @@
 .layer-page {
-  max-width: 1200px;
+  max-width: 1600px;
   margin: 0 auto;
   padding: 2rem;
 }
@@ -159,10 +159,44 @@ section .add-layer + .add-layer { margin-top: 0.5rem; }
 .field { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.9rem; }
 .field input { font: inherit; width: 12rem; padding: 0.35rem 0.5rem; border: 1px solid #aab5c4; border-radius: 3px; }
 .field small { color: var(--muted); }
-.range { display: flex; align-items: center; gap: 0.35rem; }
-.layer-table .range input[type="number"] { width: 6.5rem; min-width: 0; padding: 0.3rem 0.4rem; }
-.range label { display: inline-flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
 .progress progress { width: 100%; height: 1rem; accent-color: var(--accent); }
 .progress p { margin: 0.75rem 0 0.25rem; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
 .stroke { width: 24px; height: 3px; background: #e07b00; }
+
+.percent { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 400; }
+.layer-table .percent input[type="number"] { width: 5rem; min-width: 0; padding: 0.3rem 0.4rem; }
+.stroke.current { background: #2f80ed; }
+
+/* Fitting ranges: one line per box */
+.range { display: flex; align-items: center; gap: 0.3rem; white-space: nowrap; }
+.layer-table.ranges th, .layer-table.ranges td { padding: 0.35rem 0.5rem; }
+.layer-table.ranges td:first-child { white-space: nowrap; font-weight: 600; }
+.layer-table.ranges td + td, .layer-table.ranges th + th { border-left: 1px solid var(--line); }
+.ranges .range input[type="number"] { width: 4.3rem; min-width: 0; padding: 0.2rem 0.3rem; appearance: textfield; }
+.ranges .range .percent input[type="number"] { width: 2.7rem; }
+.ranges input::-webkit-inner-spin-button { appearance: none; }
+.ranges .range .percent { gap: 0.15rem; margin-left: 0.25rem; color: var(--muted); }
+.ranges .range.fixed input[type="number"] { background: #f3f5f7; color: var(--muted); }
+.ranges input[aria-invalid="true"] { border-color: #b42318; background: #fdecea; }
+.ranges tr.shade td { background: #f4f7fb; }
+.ranges .entered { min-width: 3.2rem; padding: 0.2rem 0.3rem; border-radius: 3px; background: #e6ecf5; color: var(--ink); font-weight: 600; text-align: right; }
+.ranges .range .percent { margin-left: 0; }
+.ranges .arrow { color: var(--muted); }
+.ranges .range input[type="number"] { width: 4rem; }
+.ranges .range .percent input[type="number"] { width: 2.7rem; }
+.layer-table.ranges th, .layer-table.ranges td { padding-inline: 0.35rem; }
+.ranges .range { gap: 0.2rem; }
+/* four columns (neutron): tighter boxes so the row stays on one line */
+.ranges:has(th:nth-child(5)) .range input[type="number"] { width: 3.6rem; padding-inline: 0.15rem; }
+.ranges:has(th:nth-child(5)) .range .percent input[type="number"] { width: 2.3rem; }
+.ranges:has(th:nth-child(5)) .entered { min-width: 2.4rem; }
+.ranges:has(th:nth-child(5)) .arrow { display: none; }
+.ranges th .all { min-width: 18px; margin-right: 0.1rem; font-size: 0.85rem; }
+.ranges th .percent { font-weight: 400; }
+
+/* Per-layer ranges listed in each column header */
+.column-layers { display: grid; grid-template-columns: repeat(5, max-content); align-items: center; gap: 0.25rem 0.4rem; margin-top: 0.5rem; font-size: 0.85rem; font-weight: 400; text-align: left; }
+.column-layers input[type="number"] { width: 4rem; min-width: 0; padding: 0.2rem 0.3rem; appearance: textfield; }
+.column-layers input:disabled { background: #f3f5f7; color: var(--muted); }
+.ranges th { vertical-align: top; }

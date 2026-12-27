@@ -4,6 +4,8 @@ import Xray from './Xray.jsx';
 import Neutron from './Neutron.jsx';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import SampleDiagram from './SampleDiagram.jsx';
+import NumberInput from './NumberInput.jsx';
+import { INPUT_LIMITS } from './constants/inputLimits.js';
 import DataFitting from './DataFitting.jsx';
 import { canGroup, dissolveSmallGroups, moveGroup, moveLayer, toBlocks } from './stack.js';
 
@@ -153,11 +155,11 @@ export default function HomePage() {
       </header>
       <nav className="tabs" aria-label="Pages">
         <a href="#sample" aria-current={page === 'sample' ? 'page' : undefined}>Sample and simulation</a>
-        <a href="#fit" aria-current={page === 'fit' ? 'page' : undefined}>Fit data</a>
       </nav>
       {/* Both pages stay mounted so inputs, results and a running fit survive switching. */}
       <div hidden={page !== 'sample'}>
       <div className="setup">
+      <div>
       <fieldset className="panel">
         <legend>Beam</legend>
         <div className="segmented">
@@ -171,29 +173,29 @@ export default function HomePage() {
         <div className="field-row">
           <label className="field">
             Wavelength (Å)
-            <input
-              type="number"
-              min="0"
-              step="any"
+            <NumberInput
+              {...INPUT_LIMITS.wavelength}
               value={wavelengths[mode]}
-              onChange={event => setWavelengths(current => ({ ...current, [mode]: event.target.value }))}
+              onChange={text => setWavelengths(current => ({ ...current, [mode]: text }))}
             />
 
           </label>
           {mode === 'neutron' && (
             <label className="field">
               Spin (1 = up, 2 = down)
-              <input type="number" min="1" max="2" step="1" value={spin} onChange={event => setSpin(event.target.value)} />
+              <NumberInput {...INPUT_LIMITS.spin} value={spin} onChange={setSpin} />
             </label>
           )}
           
           <label className="field">
             Instrument Resolution (ΔQ/Q)
-            <input type="number" min="0" max="1" step="any" placeholder="0.0" value={delQ} onChange={event => setdelQ(event.target.value)} />
+            <NumberInput {...INPUT_LIMITS.resolution} placeholder="0.0" value={delQ} onChange={setdelQ} />
           </label>
         
         </div>
       </fieldset>
+      <a href="#fit">Fit data</a>
+      </div>
       <SampleDiagram layers={layers} repeats={repeats} mode={mode} />
       </div>
       <section className="panel">
@@ -220,7 +222,7 @@ export default function HomePage() {
                       <div className="group-bar">
                         <label>
                           Repeat ×{' '}
-                          <input type="number" min="1" max="1000" step="1" aria-label="Number of repeats" value={repeats[block.group]} onChange={event => setRepeats(current => ({ ...current, [block.group]: event.target.value }))} />
+                          <NumberInput {...INPUT_LIMITS.repeats} aria-label="Number of repeats" value={repeats[block.group]} onChange={text => setRepeats(current => ({ ...current, [block.group]: text }))} />
                         </label>
                         <button type="button" className="pill" onClick={() => addLayerToGroup(block.group)}><span aria-hidden="true">+</span>Add layer</button>
                         <button type="button" className="pill quiet" onClick={() => ungroup(block.group)}><span aria-hidden="true">×</span>Ungroup</button>
@@ -250,7 +252,7 @@ export default function HomePage() {
       </div>
       <div hidden={page !== 'fit'}>
         <p className="hint">Fitting the {mode === 'xray' ? 'X-ray' : 'neutron'} model at {wavelengths[mode]} Å, starting from your {layers.length} layers. <a href="#sample">Edit the sample or beam</a></p>
-        <DataFitting layers={layers} groups={groups} mode={mode} wavelength={wavelengths[mode]} spin={spin} />
+        <DataFitting layers={layers} groups={groups} mode={mode} wavelength={wavelengths[mode]} spin={spin} resolution={delQ} />
       </div>
       <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
     </main>

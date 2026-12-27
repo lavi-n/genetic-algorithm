@@ -51,14 +51,11 @@ export default function Xray({ layers, groups, groupsKey, wavelength, resolution
       {rawResult && (
         <PlotSet
           reflectivity={{
-            title: 'X-ray reflectivity',
+            title: Number(resolution) > 0 ? 'X-ray reflectivity (smeared)' : 'X-ray reflectivity',
             points: plot,
-            series: [
-              { key: 'reflectivity', name: 'X-ray', color: '#2459a6' },
-              ...(Number(resolution) > 0
-                ? [{ key: 'reflectivity_smeared', name: 'X-ray, smeared', color: '#e07b00', dash: '7 5' }]
-                : []),
-            ],
+            series: [Number(resolution) > 0
+              ? { key: 'reflectivity_smeared', name: 'X-ray, smeared', color: '#2459a6' }
+              : { key: 'reflectivity', name: 'X-ray', color: '#2459a6' }],
           }}
           below={[
             { title: 'Real SLD', unit: 'm⁻²', points: sld, series: [{ key: 'sld_real', color: '#2459a6' }] },

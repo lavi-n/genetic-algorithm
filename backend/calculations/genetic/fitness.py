@@ -43,6 +43,7 @@ def calculate_fitness(measured, simulated):
     '''
     total = 0
     for m, s in zip(measured, simulated):
+        #difference = max(m, 1e-12) - max(s, 1e-12)
         difference = math.log10(max(m, 1e-12)) - math.log10(max(s, 1e-12))
         total += difference ** 2
     error = total / len(measured)

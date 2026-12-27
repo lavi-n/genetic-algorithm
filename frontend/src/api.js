@@ -1,3 +1,5 @@
+import { INPUT_LIMITS } from './constants/inputLimits.js';
+
 async function request(path, options = {}) {
   let response;
   try {
@@ -42,11 +44,18 @@ export function prepareLayers(layers) {
   });
 }
 
+function checkTotal(layers, groups) {
+  const total = layers.reduce((sum, layer) => sum + (groups.find(group => group.id === layer.group)?.repeats ?? 1), 0);
+  if (total > INPUT_LIMITS.totalLayers.max) {
+    throw new Error(`The stack has ${total} layers after repeats. The limit is ${INPUT_LIMITS.totalLayers.max}.`);
+  }
+}
+
 function prepareGroups(groups) {
   return groups.map(group => {
     const repeats = Number(group.repeats);
-    if (!Number.isInteger(repeats) || repeats < 1 || repeats > 1000) {
-      throw new Error('Repeat count must be a whole number from 1 to 1000.');
+    if (!Number.isInteger(repeats) || repeats < INPUT_LIMITS.repeats.min || repeats > INPUT_LIMITS.repeats.max) {
+      throw new Error(`Repeat count must be a whole number from ${INPUT_LIMITS.repeats.min} to ${INPUT_LIMITS.repeats.max}.`);
     }
     return { id: group.id, repeats };
   });
@@ -54,6 +63,7 @@ function prepareGroups(groups) {
 
 export function calculateXray(layers, groups, wavelength, resolution) {
   const payload = prepareLayers(layers);
+  checkTotal(layers, prepareGroups(groups));
   return request('/xray/calculate', {
     method: 'POST',
     body: JSON.stringify({ layers: payload, groups: prepareGroups(groups), wavelength_angstrom: Number(wavelength), resolution: Number(resolution) }),
@@ -64,6 +74,7 @@ export function calculateNeutron(layers, groups, wavelength, spin, resolution) {
   if (!Number.isInteger(Number(spin)) || ![1, 2].includes(Number(spin))) {
     throw new Error('Spin must be a whole number: 1 (up) or 2 (down).');
   }
+  checkTotal(layers, prepareGroups(groups));
   return request('/neutron/calculate', {
     method: 'POST',
     body: JSON.stringify({ layers: prepareLayers(layers), groups: prepareGroups(groups), wavelength_angstrom: Number(wavelength), spin: Number(spin), resolution: Number(resolution) }),
@@ -102,11 +113,15 @@ export async function runFit(onProgress, signal) {
       const event = JSON.parse(line);
       if (event.type === 'error') throw new Error(event.detail);
       if (event.type === 'result') return event;
+      if (event.type === 'paused') continue;
       onProgress(event);
     }
   }
 }
 
+export const setFitPaused = paused => request(`/fit/${paused ? 'pause' : 'resume'}`, { method: 'POST' });
+
 export function saveFitInput(input) {
+  checkTotal(input.layers, input.groups);
   return request('/fit/input', { method: 'POST', body: JSON.stringify(input) });
 }

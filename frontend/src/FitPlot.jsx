@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { Toggle } from './ReflectivityPlot.jsx';
 
 // Measured points with the fitted curve on top, against q.
-export default function FitPlot({ curve }) {
+export default function FitPlot({ curve, current }) {
   const [log, setLog] = useState(true);
-  const rows = [...curve].sort((a, b) => a.q - b.q);
+  const rows = curve.map((row, i) => ({ ...row, current: current?.[i] })).sort((a, b) => a.q - b.q);
   const usable = v => Number.isFinite(v) && (!log || v > 0);
   const scale = v => (log ? Math.log10(v) : v);
   const values = rows.flatMap(r => [r.measured, r.fitted]).filter(usable).map(scale);
@@ -24,7 +24,8 @@ export default function FitPlot({ curve }) {
       <div className="plot-controls">
         <Toggle label="Logarithmic y axis on the fit plot" off="Linear" on="Log" checked={log} onChange={setLog} />
         <span className="legend"><span className="dot" />Measured</span>
-        <span className="legend"><span className="stroke" />Fitted</span>
+        <span className="legend"><span className="stroke" />Best fit</span>
+        {current && <span className="legend"><span className="stroke current" />Current generation</span>}
       </div>
       <svg viewBox="0 0 780 380" width="100%" role="img" aria-label="Measured and fitted reflectivity against Q">
         {yTicks.map(t => {
@@ -39,7 +40,9 @@ export default function FitPlot({ curve }) {
         {xTicks.map(t => <text key={t} x={x(t)} y="342" textAnchor="middle" fontSize="12">{Number(t.toPrecision(3))}</text>)}
         <path d="M74 22V322H756" fill="none" stroke="#555" />
         {rows.filter(r => usable(r.measured)).map((r, i) => <circle key={i} cx={x(r.q)} cy={y(r.measured)} r="2.6" fill="#14233b" fillOpacity="0.65" />)}
+        <clipPath id="fit-area"><rect x="74" y="22" width="682" height="300" /></clipPath>
         <polyline points={rows.filter(r => usable(r.fitted)).map(r => `${x(r.q)},${y(r.fitted)}`).join(' ')} fill="none" stroke="#e07b00" strokeWidth="2" />
+        <polyline clipPath="url(#fit-area)" points={rows.filter(r => usable(r.current)).map(r => `${x(r.q)},${y(r.current)}`).join(' ')} fill="none" stroke="#2f80ed" strokeWidth="1.8" strokeDasharray="6 5" />
         <text x="415" y="368" textAnchor="middle" fontSize="14">Q (Å⁻¹)</text>
         <text transform="translate(16 172) rotate(-90)" textAnchor="middle" fontSize="14">Reflectivity</text>
       </svg>

@@ -6,8 +6,6 @@ from app.models import LayerStack
 
 router = APIRouter()
 
-MAX_TOTAL_LAYERS = 1000  # after repeats; keeps calculation time reasonable
-
 
 def _invalid(message: str):
     raise HTTPException(status_code=422, detail=message)
@@ -21,11 +19,9 @@ def check_groups(stack: LayerStack):
         _invalid("Air (the first layer) and the substrate (the last layer) cannot be repeated.")
 
     seen = set()
-    total = 0
     for group_id, members in groupby(stack.layers, key=lambda layer: layer.group):
         size = len(list(members))
         if group_id is None:
-            total += size
             continue
         if group_id not in repeats:
             _invalid(f"Group {group_id} has no repeat count.")
@@ -34,12 +30,9 @@ def check_groups(stack: LayerStack):
         if size < 2:
             _invalid("A repeat group needs at least 2 layers.")
         seen.add(group_id)
-        total += size * repeats[group_id]
 
     if seen != set(repeats):
         _invalid("Every repeat group needs layers.")
-    if total > MAX_TOTAL_LAYERS:
-        _invalid(f"The stack has {total} layers after repeats. The limit is {MAX_TOTAL_LAYERS}.")
 
 
 def calculation_layers(stack: LayerStack) -> list[dict]:

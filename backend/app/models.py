@@ -16,7 +16,7 @@ class Layer(BaseModel):
 
 class RepeatGroup(BaseModel):
     id: int
-    repeats: int = Field(ge=1, le=1000)  # total number of copies in the stack
+    repeats: int  # total number of copies in the stack
 
 
 class LayerStack(BaseModel):
@@ -25,25 +25,28 @@ class LayerStack(BaseModel):
 
 
 class XrayRequest(LayerStack):
-    wavelength_angstrom: float = Field(gt=0, allow_inf_nan=False)
-    resolution: float = Field(default=0, ge=0, le=1, allow_inf_nan=False)  # delta q, 1/angstrom
+    wavelength_angstrom: float = Field(allow_inf_nan=False)
+    resolution: float = Field(default=0, allow_inf_nan=False)  # delta q, 1/angstrom
 
 
 class NeutronRequest(LayerStack):
-    wavelength_angstrom: float = Field(gt=0, allow_inf_nan=False)
-    spin: int = Field(ge=1, le=2)
-    resolution: float = Field(default=0, ge=0, le=1, allow_inf_nan=False)  # delta q, 1/angstrom
+    wavelength_angstrom: float = Field(allow_inf_nan=False)
+    spin: int
+    resolution: float = Field(default=0, allow_inf_nan=False)  # delta q, 1/angstrom
 
 
 class FitRequest(LayerStack):
-    filename: str = Field(pattern=r"(?i)\.dat$", max_length=255)
-    content: str = Field(min_length=1, max_length=5_000_000)  # text of the .dat file
+    filename: str = Field(pattern=r"(?i)\.dat$")
+    content: str = Field(min_length=1)  # text of the .dat file
     fit_type: Literal["xray", "neutron"]
-    wavelength_angstrom: float = Field(gt=0, allow_inf_nan=False)
+    # "linked": copies of a repeated layer share values; "independent": each copy is fitted
+    repeat_mode: Literal["linked", "independent"] = "linked"
+    resolution: float = Field(default=0, ge=0, le=1)  # delta q / q, for files without a delta q column
+    wavelength_angstrom: float = Field(allow_inf_nan=False)
     # one {name: (low, high)} per layer below air; a repeated layer appears once
     limits: list[dict[str, tuple[FiniteFloat, FiniteFloat]]]
-    spin: int | None = Field(default=None, ge=1, le=2)  # neutron only
-    population_size: int = Field(ge=5, le=25)
-    max_generations: int = Field(ge=20, le=500000)
-    crossover_probability: float = Field(ge=0, le=1)
-    mutation_probability: float = Field(ge=0, le=0.005)
+    spin: int | None = None  # neutron only
+    population_size: int
+    max_generations: int
+    crossover_probability: float
+    mutation_probability: float = Field(.005)
