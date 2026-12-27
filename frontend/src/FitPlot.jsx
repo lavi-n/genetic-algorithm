@@ -41,8 +41,8 @@ export default function FitPlot({ curve, current }) {
         <path d="M74 22V322H756" fill="none" stroke="#555" />
         {rows.filter(r => usable(r.measured)).map((r, i) => <circle key={i} cx={x(r.q)} cy={y(r.measured)} r="2.6" fill="#14233b" fillOpacity="0.65" />)}
         <clipPath id="fit-area"><rect x="74" y="22" width="682" height="300" /></clipPath>
-        <polyline points={rows.filter(r => usable(r.fitted)).map(r => `${x(r.q)},${y(r.fitted)}`).join(' ')} fill="none" stroke="#e07b00" strokeWidth="2" />
-        <polyline clipPath="url(#fit-area)" points={rows.filter(r => usable(r.current)).map(r => `${x(r.q)},${y(r.current)}`).join(' ')} fill="none" stroke="#2f80ed" strokeWidth="1.8" strokeDasharray="6 5" />
+        <polyline points={rows.filter(r => usable(r.fitted)).map(r => `${x(r.q)},${y(r.fitted)}`).join(' ')} fill="none" stroke="#1f5fae" strokeWidth="2" />
+        <polyline clipPath="url(#fit-area)" points={rows.filter(r => usable(r.current)).map(r => `${x(r.q)},${y(r.current)}`).join(' ')} fill="none" stroke="#7fb2ee" strokeWidth="1.8" strokeDasharray="6 5" />
         <text x="415" y="368" textAnchor="middle" fontSize="14">Q (Å⁻¹)</text>
         <text transform="translate(16 172) rotate(-90)" textAnchor="middle" fontSize="14">Reflectivity</text>
       </svg>

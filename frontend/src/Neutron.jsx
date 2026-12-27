@@ -68,19 +68,19 @@ export default function Neutron({ layers, groups, groupsKey, wavelength, spin, r
               points: result.plot,
               // with a resolution set, only the smeared curves are drawn
               series: Number(resolution) > 0 ? [
-                { key: 'reflectivity_spin1_smeared', name: 'Spin 1 (up), smeared', color: '#c62828' },
-                { key: 'reflectivity_spin2_smeared', name: 'Spin 2 (down), smeared', color: '#1d5fc4', dash: '7 5' },
+                { key: 'reflectivity_spin1_smeared', name: 'Spin 1 (up), smeared', color: '#14233b' },
+                { key: 'reflectivity_spin2_smeared', name: 'Spin 2 (down), smeared', color: '#4a90d9', dash: '7 5' },
               ] : [
-                { key: 'reflectivity_spin1', name: 'Spin 1 (up)', color: '#c62828' },
-                { key: 'reflectivity_spin2', name: 'Spin 2 (down)', color: '#1d5fc4' },
+                { key: 'reflectivity_spin1', name: 'Spin 1 (up)', color: '#14233b' },
+                { key: 'reflectivity_spin2', name: 'Spin 2 (down)', color: '#4a90d9' },
               ],
             }}
             below={[
               { title: 'Real SLD', unit: 'Å⁻²', points: result.sld_profile, series: [
-                { key: 'spin1', name: 'Spin 1 (up)', color: '#c62828' },
-                { key: 'spin2', name: 'Spin 2 (down)', color: '#1d5fc4', dash: '7 5' },
+                { key: 'spin1', name: 'Spin 1 (up)', color: '#14233b' },
+                { key: 'spin2', name: 'Spin 2 (down)', color: '#4a90d9', dash: '7 5' },
               ] },
-              { title: 'Imaginary SLD', unit: 'Å⁻²', points: result.sld_profile, series: [{ key: 'imaginary', color: '#b4532a' }] },
+              { title: 'Imaginary SLD', unit: 'Å⁻²', points: result.sld_profile, series: [{ key: 'imaginary', color: '#5b6778' }] },
             ]}
           />
           <section>

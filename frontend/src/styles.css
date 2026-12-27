@@ -16,4 +16,4 @@
 
 * { box-sizing: border-box; }
 body { margin: 0; }
-:focus-visible { outline: 3px solid #d98e04; outline-offset: 2px; }
+:focus-visible { outline: 3px solid #5b9bd5; outline-offset: 2px; }

@@ -38,6 +38,7 @@ export default function HomePage() {
     window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
   }, []);
+  const showView = () => requestAnimationFrame(() => document.getElementById('view').scrollIntoView());
   const groups = toBlocks(layers)
     .filter(block => block.group !== null)
     .map(block => ({ id: block.group, repeats: repeats[block.group] }));
@@ -154,12 +155,12 @@ export default function HomePage() {
         <p>Model X-ray and polarised neutron reflection from a layered film.</p>
       </header>
       <nav className="tabs" aria-label="Pages">
-        <a href="#sample" aria-current={page === 'sample' ? 'page' : undefined}>Sample and simulation</a>
+        <a href="#sample" onClick={showView} aria-current={page === 'sample' ? 'page' : undefined}>Sample and simulation</a>
+        <a href="#fit" onClick={showView} aria-current={page === 'fit' ? 'page' : undefined}>Fit data</a>
       </nav>
-      {/* Both pages stay mounted so inputs, results and a running fit survive switching. */}
-      <div hidden={page !== 'sample'}>
-      <div className="setup">
-      <div>
+      {/* The sample and beam stay on screen for both views. */}
+      <div className="setup" id="setup">
+      <div className="setup-inputs">
       <fieldset className="panel">
         <legend>Beam</legend>
         <div className="segmented">
@@ -194,10 +195,6 @@ export default function HomePage() {
         
         </div>
       </fieldset>
-      <a href="#fit">Fit data</a>
-      </div>
-      <SampleDiagram layers={layers} repeats={repeats} mode={mode} />
-      </div>
       <section className="panel">
       <h2>Layers</h2>
       <p className="hint">Name each layer with its chemical formula, such as SiO2 or La0.7Sr0.3MnO3. To repeat layers, tick 2 or more neighbours.</p>
@@ -246,13 +243,20 @@ export default function HomePage() {
       <button type="button" className="add-layer" onClick={addLayer}>+ Add layer</button>
       <button type="button" className="add-layer secondary" disabled={!canGroup(layers, selected)} onClick={groupSelected}>Repeat selected layers</button>
       </section>
+      </div>
+      <SampleDiagram layers={layers} repeats={repeats} mode={mode} />
+      </div>
+      {/* Both views stay mounted so inputs, results and a running fit survive switching. */}
+      <div className="view" id="view">
+      <div hidden={page !== 'sample'}>
       {mode === 'xray'
         ? <Xray layers={layers} groups={groups} groupsKey={groupsKey} wavelength={wavelengths.xray} resolution={delQ} />
         : <Neutron layers={layers} groups={groups} groupsKey={groupsKey} wavelength={wavelengths.neutron} spin={spin} resolution={delQ} />}
       </div>
       <div hidden={page !== 'fit'}>
-        <p className="hint">Fitting the {mode === 'xray' ? 'X-ray' : 'neutron'} model at {wavelengths[mode]} Å, starting from your {layers.length} layers. <a href="#sample">Edit the sample or beam</a></p>
+        <p className="hint">Fitting the {mode === 'xray' ? 'X-ray' : 'neutron'} model at {wavelengths[mode]} Å, starting from your {layers.length} layers. <button type="button" className="text-link" onClick={() => document.getElementById('setup').scrollIntoView()}>Edit the sample or beam</button></p>
         <DataFitting layers={layers} groups={groups} mode={mode} wavelength={wavelengths[mode]} spin={spin} resolution={delQ} />
+      </div>
       </div>
       <ConfirmDialog request={confirmRequest} onClose={() => setConfirmRequest(null)} />
     </main>

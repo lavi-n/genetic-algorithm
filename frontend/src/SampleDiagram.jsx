@@ -1,8 +1,8 @@
 import React from 'react';
 import { toBlocks } from './stack.js';
 
-// Hue and saturation of each colour: blue, teal, purple, sand, rose.
-const colours = [[214, 45], [170, 32], [263, 40], [39, 58], [0, 42]];
+// Hue and saturation of each colour: blue, slate, sky, grey, light blue.
+const colours = [[214, 45], [215, 16], [198, 55], [220, 8], [205, 70]];
 
 // One colour per block. The layers of a repeat group are shades of it, darkest at the top.
 function layerFills(layers) {
@@ -38,7 +38,7 @@ export default function SampleDiagram({ layers, repeats, mode }) {
   });
   const bandWidth = brackets.length ? 250 : 300;
   const center = 10 + bandWidth / 2;
-  const beam = mode === 'xray' ? '#6b3fc4' : '#0f8a7e';
+  const beam = mode === 'xray' ? '#1f5fae' : '#14233b';
 
   return (
     <figure className="sample">

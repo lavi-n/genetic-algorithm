@@ -59,7 +59,7 @@ export default function Xray({ layers, groups, groupsKey, wavelength, resolution
           }}
           below={[
             { title: 'Real SLD', unit: 'm⁻²', points: sld, series: [{ key: 'sld_real', color: '#2459a6' }] },
-            { title: 'Absorption SLD', unit: 'm⁻²', points: sld, series: [{ key: 'sld_absorption', color: '#b4532a' }] },
+            { title: 'Absorption SLD', unit: 'm⁻²', points: sld, series: [{ key: 'sld_absorption', color: '#5b6778' }] },
           ]}
         />
       )}
